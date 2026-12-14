@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Riemann hypothesis in 4D</title>
+<meta name="description" content="An interactive 4D simulation of the Riemann zeta function: orbit a phase-coloured zeta landscape, spin it through a fourth dimension, sieve ten million integers, push a zero off the critical line and follow the structure of the computer-checked proof announced in November 2026.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Riemann hypothesis in 4D">
+<meta property="og:description" content="An interactive 4D simulation of the Riemann zeta function and the proof announced in November 2026.">
+<!--OGIMAGE-->
+<meta name="theme-color" content="#0a1517">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1517'/%3E%3Ctext x='32' y='47' font-size='42' text-anchor='middle' fill='%23ff5a3c' font-family='Georgia,serif' font-style='italic'%3E%CE%B6%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=STIX+Two+Text:ital@0;1&display=swap">
+<style>
+/* One night palette in both themes: deep teal-ink ground, paper-white ink, vermilion accent. The 3D surface carries its own phase colours. */
+:root{color-scheme:dark;--bg:#0a1517;--ink:#efece3;--mute:#a9b6b3;--line:rgba(239,236,227,.13);--panel:rgba(8,17,19,.86);--acc:#ff5a3c;--teal:#40c2ae;--sand:#f1d9a6;
+  --fd:"Instrument Serif",Georgia,"Times New Roman",serif;--fb:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--fm:"STIX Two Text","Cambria Math","Times New Roman",serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font:16px/1.55 var(--fb);-webkit-font-smoothing:antialiased}
+i,.m{font-family:var(--fm);font-style:italic}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:#0a1517}
+#gl.drag{cursor:grabbing}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;padding:3px 8px;border-radius:7px;background:rgba(6,14,16,.72);color:var(--ink);font:500 13px/1.3 var(--fb);white-space:nowrap;transform:translate(-50%,-130%);transition:opacity .3s}
+.lb i{font-size:14px}
+.lb.w{color:#fff;background:rgba(170,40,20,.82)}
+.lb.q{background:none;color:var(--mute);font-weight:400}
+#top{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none}
+#top>*{pointer-events:auto}
+.brand{font:400 24px/1 var(--fd);letter-spacing:.005em;white-space:nowrap}
+.tools{display:flex;align-items:center;gap:10px}
+#prog{font-size:13px;color:var(--mute);text-align:right}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:rgba(239,236,227,.06)}
+.btn:hover{background:rgba(239,236,227,.12)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#1a0904;font-weight:600}
+.btn.pri:hover{background:#ff7255}
+</style>
+<canvas id="gl" role="img" aria-label="A 3D landscape of the Riemann zeta function over the complex plane, coloured by phase, with its zeros marked along the critical line"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<header id="top">
+  <div class="brand">ζ in four dimensions</div>
+  <div class="tools"><span id="prog">Computing ζ(<i>s</i>)…</span><button class="btn" id="still" title="Render the current view at 3840 pixels wide">UHD still</button></div>
+</header>
+
+<style>
+#card{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:64px;width:min(430px,calc(100% - 32px));max-height:calc(100% - 150px);overflow:auto;
+  background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px 24px 20px;overscroll-behavior:contain}
+.ch{display:flex;flex-direction:column}
+.ch[hidden]{display:none}
+.ch>h2{order:-2}.ch>.ctl,.ch>.seg,.ch>.btn,.ch>#readout{order:-1}.ch>.seg,.ch>.btn{align-self:flex-start;margin-bottom:14px}
+h1,h2{font-family:var(--fd);font-weight:400;line-height:1.05;margin:0 0 14px;letter-spacing:-.005em}
+h1{font-size:clamp(32px,4.6vw,52px)}
+h2{font-size:clamp(32px,3.4vw,42px)}
+.ch p{margin:0 0 12px;max-width:62ch}
+.ch p.small,.small{font-size:13px;color:var(--mute)}
+.stat{display:inline-block;margin:2px 0 16px;padding:6px 12px;border-radius:12px;border:1px solid rgba(255,90,60,.5);color:#ffd6cc;font-size:13px}
+.ctl{display:grid;gap:6px;margin:14px 0 6px}
+.ctl label{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--mute)}
+.ctl output{color:var(--ink);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(239,236,227,.22)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(239,236,227,.22)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--ink);border:4px solid var(--acc)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:4px solid var(--acc)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{min-height:40px;min-width:64px;padding:0 16px;border:0;border-radius:999px;background:none;font-family:var(--fm);font-style:italic;font-size:18px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#0a1517}
+.wheel{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin:6px 0 14px}
+.wheel figure{position:relative;width:92px;height:92px;margin:0}
+.wheel figure div{position:absolute;inset:14px;border-radius:50%;background:conic-gradient(from 90deg,#f55c3d,#c2428f,#3866eb,#38b8a3,#f5d194,#f55c3d)}
+.wheel figure span{position:absolute;font:13px/1 var(--fm);color:var(--mute)}
+.steps{list-style:none;margin:4px 0 12px;padding:0;display:grid;gap:12px}
+.steps li{padding-left:22px;position:relative}
+.steps li::before{content:"";position:absolute;left:3px;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.steps li.on::before{box-shadow:0 0 0 5px rgba(255,90,60,.25)}
+.map{display:grid;gap:8px;margin:8px 0 14px}
+.map div{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1.25fr);gap:8px;align-items:start;font-size:14px;line-height:1.4}
+.map div span:first-child{color:var(--mute)}
+.map div b{font-weight:500}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:4px 0 14px}
+.figs div{border-top:1px solid var(--line);padding-top:8px}
+.figs b{display:block;font:400 30px/1.05 var(--fd)}
+.figs span{font-size:13px;color:var(--mute)}
+.src{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:13px}
+.src a{color:var(--sand)}
+#readout{font-size:14px;color:var(--mute);min-height:2.6em}
+#readout b{color:var(--ink);font-weight:500}
+</style>
+<main id="card" aria-live="polite">
+  <article class="ch" id="c-start">
+    <h1>The Riemann hypothesis, in four dimensions</h1>
+    <p>Feed the zeta function a point of one plane and it returns a point of another, so its graph needs four dimensions. This page computes ζ(<i>s</i>) at about 600,000 points, then walks through the proof that was announced, and checked by computer, in November 2026.</p>
+    <div class="row"><button class="btn pri" data-go="four-dimensions">Start the walk-through</button><span class="small">Drag to orbit, scroll or pinch to zoom.</span></div>
+    <span class="stat" style="margin:16px 0 0;align-self:flex-start">Announced 20 Nov 2026 · machine-checked · not yet refereed</span>
+  </article>
+
+  <article class="ch" id="c-four-dimensions" hidden>
+    <h2>Height is size, colour is direction</h2>
+    <p>Each spot on the floor is a complex input <i>s</i> = σ + <i>it</i>. The surface above it rises to |ζ(<i>s</i>)|, and its colour shows which way ζ(<i>s</i>) points.</p>
+    <div class="wheel"><figure><div></div><span style="right:-4px;top:40px">+1</span><span style="left:41px;top:-2px">i</span><span style="left:-6px;top:40px">−1</span><span style="left:38px;bottom:-4px">−i</span></figure>
+      <p class="small">Red-orange means ζ(<i>s</i>) is a positive number, blue-teal a negative one. The rings are steps in size.</p></div>
+    <p>Where every colour meets and the surface touches the floor, ζ(<i>s</i>) = 0. The spike is the pole at <i>s</i> = 1, and the cliff on the left is where ζ grows fast.</p>
+  </article>
+
+  <article class="ch" id="c-fourth-axis" hidden>
+    <h2>Turn the fourth axis</h2>
+    <p>Now the height is the real part of ζ(<i>s</i>) after its output plane has been turned by an angle φ. Turning φ swings the graph through the hidden fourth dimension, and every hill and valley moves.</p>
+    <p>Except the zeros. Zero points nowhere, so from every angle its height is 0 and it stays pinned to the floor. The white lines, where the height is exactly 0, all run through them.</p>
+    <div class="ctl"><label for="phi">Rotation φ <output id="phiv">0°</output></label><input type="range" id="phi" min="0" max="360" step="1" value="0"></div>
+    <div class="ctl"><label for="p4">Depth of the fourth axis <output id="p4v">0.10</output></label><input type="range" id="p4" min="0" max="0.3" step="0.01" value="0.1"></div>
+    <button class="btn" id="spin" aria-pressed="true">Pause the turn</button>
+  </article>
+
+  <article class="ch" id="c-zeros" hidden>
+    <h2>Every zero on one line</h2>
+    <p>ζ also vanishes at −2, −4, −6 … , the trivial zeros. All the others lie in the strip 0 &lt; Re <i>s</i> &lt; 1, and every one ever located has real part exactly ½: Platt and Trudgian checked all of them up to height 3 trillion.</p>
+    <p>The inset follows ζ(σ + <i>it</i>) as <i>t</i> climbs. Only on σ = ½ does the curve run through 0.</p>
+    <div class="ctl"><label for="sig">Line σ <output id="sigv">0.50</output></label><input type="range" id="sig" min="0.3" max="0.7" step="0.01" value="0.5"></div>
+  </article>
+
+  <article class="ch" id="c-mirror" hidden>
+    <h2>The mirror</h2>
+    <p>Riemann's functional equation ties ζ(<i>s</i>) to ζ(1 − <i>s</i>). Multiply ζ by its gamma factor and you get ξ(<i>s</i>), which is exactly symmetric across the line Re <i>s</i> = ½.</p>
+    <p>So a zero off the line would always have a mirror twin. The hypothesis says there are no twins: every zero sits on the mirror itself, where ξ is real and shows just two colours.</p>
+    <div class="seg" role="group" aria-label="Function shown"><button id="fz" aria-pressed="false">ζ(s)</button><button id="fx" aria-pressed="true">ξ(s)</button></div>
+  </article>
+
+  <article class="ch" id="c-primes" hidden>
+    <h2>Every zero is a wave in the primes</h2>
+    <p>Weight each prime power <i>n</i> ≤ <i>y</i> by (<i>y</i>/<i>n</i> − 1), add them up and subtract the expected total. Riemann's explicit formula says what is left, <i>G</i>(<i>y</i>), is log 2π minus one wave for every zero.</p>
+    <p>A zero on the line makes a wave about √<i>y</i> tall, so <i>G</i>(<i>y</i>)/√<i>y</i> stays inside a fixed band of half-width 2 + γ − log 4π ≈ 0.046.</p>
+  </article>
+
+  <article class="ch" id="c-escape" hidden>
+    <h2>What if a zero escaped?</h2>
+    <p>Drag the first zero off the line. The mirror forces a pair, at β and 1 − β, and the wave from β grows like <i>y</i><sup>β</sup>, faster than √<i>y</i>.</p>
+    <p>However small it starts, it eventually breaks any ceiling <i>y</i><sup>θ</sup> with θ &lt; β. The ceiling only has to hold from above: a wave swings both ways, so its peaks give it away.</p>
+    <div class="ctl"><label for="beta">Real part β of the first zero <output id="betav">0.50</output></label><input type="range" id="beta" min="0.5" max="0.95" step="0.005" value="0.5"></div>
+    <p id="readout"></p>
+  </article>
+
+  <article class="ch" id="c-proof" hidden>
+    <h2>The proof: one ceiling, then a squeeze</h2>
+    <ol class="steps">
+      <li id="st1"><b>A ceiling.</b> With arithmetic geometry, the proof bounds a weighted family of these prime sums from above, <i>G</i><sub>ψ</sub>(<i>x</i>) ≤ <i>x</i><sup>1/2 + 9ε</sup>, on long windows [<i>Y</i>, <i>Y</i><sup>3/2</sup>] for arbitrarily large <i>Y</i>.</li>
+      <li id="st2"><b>Landau, localized.</b> A zero with real part above θ would push the sum past <i>y</i><sup>θ</sup> inside every late window. So no zero has Re <i>s</i> &gt; ½.</li>
+      <li id="st3"><b>The mirror.</b> The functional equation reflects that half-plane, so no zero has Re <i>s</i> &lt; ½ either. Only the line is left.</li>
+    </ol>
+    <button class="btn" id="replay">Replay the squeeze</button>
+  </article>
+
+  <article class="ch" id="c-stepanov" hidden>
+    <h2>Where the ceiling comes from</h2>
+    <p>Over finite fields the analogue is a theorem (Hasse 1933, Weil 1940s): an elliptic curve over 𝔽<sub><i>p</i></sub> has <i>p</i> + 1 − <i>a</i><sub><i>p</i></sub> points, with |<i>a</i><sub><i>p</i></sub>| ≤ 2√<i>p</i>. Stepanov's 1969 proof builds a polynomial that vanishes to high order at every point, then counts its zeros against its degree.</p>
+    <p>Alpöge's note set out to carry this over to the integers. Guides to the Lean proof pair the pieces:</p>
+    <div class="map">
+      <div><span>Vanishing to order <i>m</i></span><span>→</span><b>divisibility of an <i>m</i>-fold chain of theta lifts</b></div>
+      <div><span>Counting zeros by degree</span><span>→</span><b>Bost's slope inequality</b></div>
+      <div><span>Larger finite fields</span><span>→</span><b>layers of a cyclotomic tower</b></div>
+      <div><span>Upper bounds are enough</span><span>→</span><b>a Landau-type theorem</b></div>
+    </div>
+    <p>For a chain of length <i>m</i> the error budget is <i>x</i>/<i>m</i> + <i>m</i> + √<i>x</i>, smallest at <i>m</i> ≈ √<i>x</i>, where it is about 3√<i>x</i>: the square-root size the ceiling needs.</p>
+  </article>
+
+  <article class="ch" id="c-checked" hidden>
+    <h2>Checked by machine</h2>
+    <p>On 20 November 2026 Levent Alpöge, working with Claude, posted a four-page note and a Lean archive. A day later the Lean FRO and the Mathlib Initiative certified that its statement and proof of the hypothesis are correct. The archive also proves the generalized hypothesis for Dirichlet <i>L</i>-functions.</p>
+    <div class="figs"><div><b>175,187</b><span>Lean files</span></div><div><b>17.4M</b><span>lines of code</span></div><div><b>21 Nov</b><span>certified</span></div></div>
+    <p>Still open: a proof people can read, peer review, and the Clay prize, whose rules ask for journal publication, two years and general acceptance.</p>
+    <p class="small">The swarm is an illustration: one point of light per Lean file.</p>
+    <ul class="src">
+      <li><a href="https://leanprover-community.github.io/blog/posts/riemann-hypothesis/">Lean FRO and Mathlib Initiative, “Lean verification of the Riemann Hypothesis”</a></li>
+      <li><a href="https://spectrum.ieee.org/riemann-ai-proof">IEEE Spectrum on the AI-assisted proof and its reception</a></li>
+      <li><a href="https://nasqret.github.io/riemann-rev/guide/proof-guide.pdf">A guide to the architecture of the proof</a></li>
+      <li><a href="https://arxiv.org/abs/2004.09765">Platt and Trudgian, “The Riemann hypothesis is true up to 3·10¹²”</a></li>
+    </ul>
+  </article>
+</main>
+
+<style>
+body.with-chart #card{max-height:calc(100% - 162px - min(300px,37%))}
+#chart{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:84px;width:min(430px,calc(100% - 32px));height:min(300px,37%);
+  background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px 16px 12px;display:flex;flex-direction:column;gap:8px}
+#chart[hidden]{display:none}
+#cv{flex:1;width:100%;min-height:0;display:block}
+#cap{margin:0;font-size:13px;color:var(--mute);line-height:1.45}
+#cap b{font-weight:500}
+#nav{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);
+  display:flex;align-items:center;gap:8px}
+#nav .arrow{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:20px;line-height:1}
+#chips{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+#chips::-webkit-scrollbar{display:none}
+#chips button{flex:none;min-height:44px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--mute);font-size:14px}
+#chips button[aria-current=step]{background:var(--ink);color:#0a1517;border-color:var(--ink)}
+#nogl[hidden]{display:none}
+#nogl{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute);pointer-events:none}
+#shot{position:fixed;inset:0;background:rgba(4,9,10,.92);display:grid;place-items:center;padding:20px}
+#shot[hidden]{display:none}
+#shot div{display:grid;gap:12px;max-width:min(1100px,100%);justify-items:center}
+#shot img{max-width:100%;max-height:72vh;border-radius:10px;border:1px solid var(--line)}
+#shot p{margin:0;font-size:14px;color:var(--mute);text-align:center}
+@media (min-width:1300px){#card,#chart{width:480px}}
+@media (max-width:899px){
+  .brand{font-size:20px}
+  #prog{display:none}
+  #card{left:12px;right:12px;width:auto;top:auto;bottom:72px;max-height:47%;padding:18px 18px 16px}
+  #chart{left:12px;right:12px;width:auto;top:62px;bottom:auto;height:min(32%,300px)}
+  #nav{left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+  body.with-chart #card{max-height:40%}
+  h2{margin-bottom:10px}
+}
+@media (max-width:899px) and (max-height:560px){#chart{height:46%}}
+</style>
+<aside id="chart" hidden>
+  <canvas id="cv" role="img" aria-label="Chart for this chapter"></canvas>
+  <p id="cap"></p>
+</aside>
+<div id="cap-src" hidden>
+  <p data-for="zeros">The curve ζ(σ + <i>it</i>) for 0 ≤ <i>t</i> ≤ 62, computed live. The ring marks 0.</p>
+  <p data-for="primes"><b>White:</b> the real sum over every prime up to 10,000,000, sieved in your browser. <b>Teal:</b> the same curve rebuilt from the first 1,000 zeros. <b>Shaded:</b> the band the zeros allow.</p>
+  <p data-for="escape">The vertical scale stretches so huge values fit. <b>Dashed:</b> a ceiling <i>y</i><sup>θ</sup>, proven only on the shaded windows. <b>Red:</b> the prime sum if the first zero escaped.</p>
+  <p data-for="proof">The prime sum stays under the ceiling, window after window, because no zero can escape.</p>
+  <p data-for="stepanov"><i>a</i><sub><i>p</i></sub>/(2√<i>p</i>) for the curve <i>y</i>² = <i>x</i>³ + <i>x</i> + 1 at 547 primes up to 4,000, computed live. None leaves the Hasse band; the histogram fills the Sato–Tate semicircle.</p>
+</div>
+<nav id="nav" aria-label="Chapters">
+  <button class="arrow" id="prev" aria-label="Previous chapter">‹</button>
+  <div id="chips"></div>
+  <button class="arrow" id="next" aria-label="Next chapter">›</button>
+</nav>
+<div id="nogl" hidden><p>This view needs WebGL 2, which this browser didn't provide. The chapters and charts still work.</p></div>
+<div id="shot" hidden role="dialog" aria-label="Ultra HD still"><div><img id="shotimg" alt="Ultra HD render of the current view"><p id="shotcap">Right-click or long-press the image to save it.</p><button class="btn" id="shotx">Close</button></div></div>
+
+<script>/*@MATH@*/</script>
+<script>/*@ZEROS@*/</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const TEST = !!window.__RH_TEST__;
+const ZS = window.RH_ZEROS;
+const SX = 1.25, SY = 1.0, ST = 0.12;                    // world scale: sigma, height, t
+const C = 449, R = TEST && !window.__RH_FULL__ ? 440 : 1320, T0 = -4, DT = 66 / R;
+const W3 = (s, y, t) => [s * SX, y * SY, -t * ST];
+
+// ---------- chapters ----------
+// cam: [target x, y, z, yaw, pitch, distance]
+const CH = [
+  { id: 'start', name: 'Start', cam: [0.3, 0.45, -2.9, 0.95, 0.42, 10.5], mode: 0, morph: 0, beam: .8, crit: .9, plane: 0, orbit: 1, labels: ['crit', 'pole', 'r1'] },
+  { id: 'four-dimensions', name: 'Four dimensions', cam: [0.0, 0.5, -1.5, 1.12, 0.55, 8.0], mode: 0, morph: 0, beam: .35, crit: .5, plane: 0, trivial: 1, labels: ['pole', 'r1', 'r2', 'tz2', 'cliff', 'axs', 'axt'] },
+  { id: 'fourth-axis', name: 'Fourth axis', cam: [0.5, 0.0, -3.0, 0.9, 0.52, 7.6], mode: 1, morph: 0, beam: .7, crit: .35, plane: 0, labels: ['pin'] },
+  { id: 'zeros', name: 'Zeros', cam: [0.62, 0.3, -3.6, 1.25, 0.72, 8.6], mode: 0, morph: 0, beam: 1, crit: 1, plane: .55, trivial: 1, chart: 'zeros', labels: ['r1', 'r2', 'r3', 'r4', 'tz2', 'crit'] },
+  { id: 'mirror', name: 'Mirror', cam: [0.62, 0.3, -3.4, 0.0, 0.80, 7.6], mode: 0, morph: 1, beam: .6, crit: 1, plane: .35, labels: ['mir'] },
+  { id: 'primes', name: 'Primes', cam: [0.5, 0.3, -1.9, 1.0, 0.55, 6.0], mode: 0, morph: 0, beam: 1, crit: .8, plane: .3, chart: 'primes', labels: ['r1', 'r2', 'r3'] },
+  { id: 'escape', name: 'Escape', cam: [0.62, 0.15, -2.0, 0.12, 1.12, 4.7], mode: 0, morph: 0, beam: 1, crit: .9, plane: 0, chart: 'escape', ghost: 1, labels: ['g1', 'g2', 'r2'] },
+  { id: 'proof', name: 'The proof', cam: [0.62, 0.1, -3.4, 0.0, 1.2, 9.2], mode: 0, morph: 0, beam: 1, crit: 1, plane: .2, chart: 'proof', forbid: 1, labels: ['nl', 'nr', 'crit'] },
+  { id: 'stepanov', name: 'Stepanov', cam: [0.6, 0.5, -4.0, 1.5, 0.28, 9.0], mode: 0, morph: 0, beam: .7, crit: .8, plane: 0, chart: 'stepanov', labels: [] },
+  { id: 'checked', name: 'Checked', cam: [0.62, 0.4, -3.7, 0.7, 0.55, 12.5], mode: 0, morph: 0, beam: 1, crit: 1, plane: .4, orbit: 1, parts: 1, labels: [] }
+];
+const IDX = Object.fromEntries(CH.map((c, i) => [c.id, i]));
+
+// ---------- state ----------
+const st = {
+  ch: 0, chT: 0, phi: 0, spin: true, p4: 0.1, sig: 0.5, beta: 0.5, fx: true,
+  a: { mode: 0, morph: 0, beam: .8, crit: .9, plane: 0, ghost: 0, forbid: 0, parts: 0, trivial: 0 },
+  cam: { tx: 0.2, ty: .35, tz: -3.4, yaw: 0.62, pitch: 0.46, dist: 12.5 },
+  goal: null, idle: 0, grid: null, band: null, model: null, onl: null, hasse: null, line: null, lineSig: -1
+};
+st.goal = { ...st.cam };
+
+// ---------- WebGL ----------
+const cv = $('gl');
+const gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: TEST });
+const HDR = '#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n';
+function sh(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, HDR + src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) + '\n' + src.slice(0, 200));
+  return s;
+}
+function prog(vs, fs) {
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), k = a.name.replace(/\[0\]$/, ''); u[k] = gl.getUniformLocation(p, a.name); }
+  return { p, u };
+}
+
+const GL_COMMON = `
+float sigmaOf(int c){ if(c<=96) return -2.75+float(c)*0.020833333; if(c<=352) return -0.75+float(c-96)*0.009765625; return 1.75+float(c-352)*0.018229167; }
+vec3 pal(float a){ a=fract(a)*5.0; float f=fract(a);
+  vec3 c0=vec3(.96,.36,.24),c1=vec3(.96,.82,.58),c2=vec3(.22,.72,.64),c3=vec3(.22,.40,.92),c4=vec3(.76,.26,.56);
+  if(a<1.) return mix(c0,c1,f); if(a<2.) return mix(c1,c2,f); if(a<3.) return mix(c2,c3,f); if(a<4.) return mix(c3,c4,f); return mix(c4,c0,f); }
+`;
+const VS_SURF = GL_COMMON + `
+uniform sampler2D uZ; uniform int uC, uRows; uniform mat4 uVP;
+uniform float uMorph, uMode, uPhi, uP4, uT0, uDT; uniform vec3 uS, uCen;
+out vec4 vZ; out vec3 vW; out vec3 vN; out vec2 vSt; out float vHB; out float vWin;
+float soft(float h){ return h<1.3 ? h : 1.3+1.2*tanh((h-1.3)/1.2); }
+vec2 sq(vec2 v){ return v*(1.5/(1.5+length(v))); }
+float winOf(float sg, float t){ return smoothstep(-1.5,-0.7,sg)*(1.0-smoothstep(2.0,2.9,sg))*smoothstep(2.0,7.0,t); }
+vec3 posOf(int c, int r, out vec4 z, out float hb){
+  c=clamp(c,0,uC-1); r=clamp(r,0,uRows-1);
+  z=texelFetch(uZ, ivec2(c,r), 0);
+  float sg=sigmaOf(c), t=uT0+(float(r)+0.5)*uDT;
+  float hA=soft(mix(log(1.0+length(z.xy)), log(1.0+length(z.zw)), uMorph));
+  vec2 v=mix(sq(z.xy), sq(z.zw), uMorph);
+  float cp=cos(uPhi), sp=sin(uPhi);
+  float wn=winOf(sg,t);
+  hb=cp*v.x+sp*v.y; float w=(-sp*v.x+cp*v.y)*wn;
+  vec3 p=vec3(sg*uS.x, mix(hA,hb*wn,uMode)*uS.y, -t*uS.z);
+  return uCen+(p-uCen)*(1.0+uP4*w*uMode);
+}
+void main(){
+  int S=2*uC+2, strip=gl_VertexID/S, k=gl_VertexID-strip*S, c, r;
+  if(k<2*uC){ c=k>>1; r=strip+(k&1); } else if(k==2*uC){ c=uC-1; r=strip+1; } else { c=0; r=strip+1; }
+  vec4 z, q; float hb, h;
+  vec3 p=posOf(c,r,z,hb);
+  vec3 pR=posOf(c+1,r,q,h), pL=posOf(c-1,r,q,h), pU=posOf(c,r+1,q,h), pD=posOf(c,r-1,q,h);
+  vN=normalize(cross(pR-pL, pU-pD)+vec3(0.0,1e-6,0.0));
+  vZ=z; vW=p; vHB=hb; vWin=winOf(sigmaOf(clamp(c,0,uC-1)), uT0+(float(clamp(r,0,uRows-1))+0.5)*uDT); vSt=vec2(sigmaOf(clamp(c,0,uC-1)), uT0+(float(clamp(r,0,uRows-1))+0.5)*uDT);
+  gl_Position=uVP*vec4(p,1.0);
+}`;
+const FS_SURF = GL_COMMON + `
+in vec4 vZ; in vec3 vW; in vec3 vN; in vec2 vSt; in float vHB; in float vWin;
+uniform vec3 uEye, uFog; uniform float uMorph, uMode, uFogN, uFogF, uCrit; uniform vec4 uForbid;
+out vec4 o;
+void main(){
+  float mz=length(vZ.xy), mx=length(vZ.zw), m=mix(mz,mx,uMorph);
+  vec3 base=mix(pal(atan(vZ.y,vZ.x)/6.2831853+1.0), pal(atan(vZ.w,vZ.z)/6.2831853+1.0), uMorph);
+  float lm=log2(max(m,1e-7))*2.0, fw=max(fwidth(lm),1e-4), d=abs(fract(lm+0.5)-0.5);
+  float iso=(1.0-smoothstep(0.0,fw*1.3,d))*(1.0-smoothstep(0.35,1.2,fw));
+  float fb=max(fwidth(vHB),1e-5), nod=(1.0-smoothstep(0.0,fb*1.6,abs(vHB)))*uMode*smoothstep(0.6,0.95,vWin);
+  float big=smoothstep(1.7,3.0,log(1.0+m));
+  base=mix(base, vec3(dot(base,vec3(.3,.5,.2)))*0.62+vec3(.03,.05,.06), big*0.7);
+  iso*=1.0-big;
+  vec3 V=normalize(uEye-vW), n=normalize(vN); if(dot(n,V)<0.0) n=-n;
+  vec3 L=normalize(vec3(-0.35,0.85,0.40)), H=normalize(L+V);
+  float dif=max(dot(n,L),0.0), sp=pow(max(dot(n,H),0.0),60.0), fr=pow(1.0-max(dot(n,V),0.0),4.0);
+  vec3 col=base*(0.30+0.80*dif)+vec3(1.0,.97,.9)*sp*0.30+vec3(.55,.75,.85)*fr*0.20;
+  col*=1.0-0.42*iso;
+  col=mix(col, vec3(1.0,.98,.93), nod*0.9);
+  col+=vec3(1.0,.95,.85)*exp(-m*16.0)*0.6;
+  float sg=vSt.x, cw=max(fwidth(sg),1e-4);
+  col=mix(col, vec3(1.0,.98,.94), (1.0-smoothstep(cw*0.6,cw*2.2,abs(sg-0.5)))*uCrit*0.9);
+  float inR=step(uForbid.y,sg)*step(0.5,sg)*step(sg,1.0), inL=step(0.0,sg)*step(sg,uForbid.x)*step(sg,0.5);
+  float hz=clamp(inR+inL,0.0,1.0)*uForbid.z;
+  if(hz>0.0){ float hatch=step(0.55,fract((vW.x-vW.z)*9.0)); col=mix(col, col*0.25+vec3(.10,.02,.01), hz*(0.62+0.25*hatch)); }
+  float f=smoothstep(uFogN,uFogF,length(uEye-vW));
+  o=vec4(mix(col,uFog,f),1.0);
+}`;
+const VS_BG = `out vec2 vU; void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); vU=p; gl_Position=vec4(p*2.0-1.0,1.0,1.0); }`;
+const FS_BG = `in vec2 vU; uniform vec3 uTop, uBot; out vec4 o;
+void main(){ vec2 q=vU-0.5; vec3 c=mix(uBot,uTop,smoothstep(0.0,1.0,vU.y)); c*=1.0-0.5*dot(q,q); o=vec4(c,1.0); }`;
+const VS_FLOOR = `uniform mat4 uVP; uniform vec4 uRect; out vec3 vW;
+void main(){ vec2 c=vec2(gl_VertexID&1, gl_VertexID>>1); vW=vec3(mix(uRect.x,uRect.z,c.x), -0.004, mix(uRect.y,uRect.w,c.y)); gl_Position=uVP*vec4(vW,1.0); }`;
+const FS_FLOOR = `in vec3 vW; uniform vec3 uS, uEye, uFog; uniform float uFogN, uFogF, uCrit, uMode; uniform vec4 uForbid; out vec4 o;
+float ln(float x, float w){ float d=abs(fract(x+0.5)-0.5); return 1.0-smoothstep(0.0,fwidth(x)*w,d); }
+void main(){
+  float sg=vW.x/uS.x, t=-vW.z/uS.z;
+  float g=max(ln(sg,1.2), ln(t/10.0,1.2))*0.42, fine=ln(sg*4.0,1.0)*0.10;
+  float ax=(1.0-smoothstep(0.0,fwidth(t)*1.6,abs(t)))*0.8;
+  float strip=step(0.0,sg)*step(sg,1.0)*0.05;
+  float a=max(max(g,fine),ax)*0.55+strip+uMode*0.10;
+  vec3 col=mix(vec3(.62,.74,.74), vec3(.30,.48,.50), uMode*0.6);
+  float cr=(1.0-smoothstep(0.0,fwidth(sg)*2.2,abs(sg-0.5)))*uCrit;
+  col=mix(col, vec3(1.0,.97,.92), cr); a=max(a,cr);
+  float inR=step(uForbid.y,sg)*step(0.5,sg)*step(sg,1.0), inL=step(0.0,sg)*step(sg,uForbid.x)*step(sg,0.5);
+  float hz=clamp(inR+inL,0.0,1.0)*uForbid.z; col=mix(col, vec3(.85,.20,.12), hz*0.8); a=max(a,hz*0.42);
+  float e=1.0-smoothstep(0.0,1.6,max(max(-3.44-vW.x, vW.x-4.37), max(vW.z-0.48, -7.44-vW.z)));
+  float f=smoothstep(uFogN,uFogF,length(uEye-vW));
+  o=vec4(mix(col,uFog,f), a*(1.0-f)*e);
+}`;
+const VS_BEAM = `uniform mat4 uVP; uniform vec3 uS, uEye, uUp; uniform vec4 uB[24]; uniform float uBeam, uShape;
+out vec2 vQ; flat out vec4 vB;
+void main(){
+  vec4 b=uB[gl_InstanceID]; vB=b;
+  vec2 q=vec2(gl_VertexID&1, (gl_VertexID>>1)&1); vQ=q;
+  vec3 base=vec3(b.x*uS.x, 0.0, -b.y*uS.z);
+  vec3 te=uEye-base; vec3 right=normalize(cross(vec3(0.0,1.0,0.0), vec3(te.x,0.0,te.z)+vec3(1e-5,0.0,0.0)));
+  vec3 p;
+  if(uShape<0.5){ float h=(b.w>1.5?1.7:1.25)*uBeam*b.z; p=base+right*(q.x-0.5)*0.16+vec3(0.0,q.y*h,0.0); }
+  else { vec3 up=normalize(uUp); p=base+(right*(q.x-0.5)+up*(q.y-0.5))*0.34*(0.5+0.5*b.z); }
+  gl_Position=uVP*vec4(p,1.0);
+}`;
+const FS_BEAM = `in vec2 vQ; flat in vec4 vB; uniform float uShape; out vec4 o;
+void main(){
+  vec3 c=vB.w<0.5?vec3(1.0,.96,.88):(vB.w<1.5?vec3(.75,.88,.95):vec3(1.0,.36,.22));
+  float a;
+  if(uShape<0.5){ float x=(vQ.x-0.5)*2.0; a=(exp(-x*x*22.0)*0.9+exp(-x*x*3.0)*0.18)*pow(1.0-vQ.y,1.6); }
+  else { vec2 d=(vQ-0.5)*2.0; float r2=dot(d,d); a=exp(-r2*9.0)*1.1+exp(-r2*2.5)*0.25; }
+  o=vec4(c*a*vB.z, 1.0);
+}`;
+const VS_PLANE = `uniform mat4 uVP; uniform vec3 uS; out vec2 vQ;
+void main(){ vec2 q=vec2(gl_VertexID&1, gl_VertexID>>1); vQ=q; gl_Position=uVP*vec4(0.5*uS.x, q.y*2.2, -mix(-3.5,62.0,q.x)*uS.z, 1.0); }`;
+const FS_PLANE = `in vec2 vQ; uniform float uA, uTime; out vec4 o;
+void main(){ float a=pow(1.0-vQ.y,2.2)*0.16+exp(-vQ.y*30.0)*0.25; a*=smoothstep(0.0,0.06,vQ.x)*(1.0-smoothstep(0.9,1.0,vQ.x));
+  float s=0.6+0.4*sin(vQ.x*140.0-uTime*1.5); o=vec4(vec3(1.0,.95,.88)*a*uA*s,1.0); }`;
+const VS_PART = `uniform mat4 uVP; uniform vec3 uS, uCen; uniform float uP, uPx, uTime, uT0, uDT; uniform sampler2D uZ; uniform int uRows;
+out float vA; out float vK;
+uint hs(uint x){ x^=x>>16; x*=0x7feb352du; x^=x>>15; x*=0x846ca68bu; x^=x>>16; return x; }
+float rn(uint x){ return float(hs(x))/4294967295.0; }
+void main(){
+  uint i=uint(gl_VertexID);
+  float a=rn(i*4u), b=rn(i*4u+1u), c=rn(i*4u+2u), dl=rn(i*4u+3u);
+  float th=a*6.2831853+uTime*0.03*(0.5+c), ph=acos(2.0*b-1.0), rr=7.0+4.0*c;
+  vec3 s0=uCen+vec3(sin(ph)*cos(th)*rr, cos(ph)*rr*0.55+1.6, sin(ph)*sin(th)*rr);
+  float tt=mix(0.5,61.5,a); int row=clamp(int((tt-uT0)/uDT-0.5),0,uRows-1);
+  vec4 z=texelFetch(uZ, ivec2(224,row), 0); float hh=log(1.0+length(z.xy)); hh=hh<1.3?hh:1.3+1.2*tanh((hh-1.3)/1.2);
+  vec3 s1=vec3(0.5*uS.x+(c-0.5)*0.035, hh*uS.y+0.02+b*b*0.06, -tt*uS.z);
+  float k=clamp((uP-dl*0.55)/0.45,0.0,1.0); k=k*k*(3.0-2.0*k);
+  gl_Position=uVP*vec4(mix(s0,s1,k),1.0);
+  gl_PointSize=uPx*(1.0+k*0.6); vA=0.30+0.70*k; vK=c;
+}`;
+const FS_PART = `in float vA; in float vK; uniform float uAlpha; out vec4 o;
+void main(){ vec2 d=gl_PointCoord-0.5; float r=dot(d,d)*4.0; float a=exp(-r*3.0)*vA*uAlpha;
+  vec3 c=mix(vec3(1.0,.93,.82), vec3(1.0,.45,.30), step(0.86,vK)); o=vec4(c*a,1.0); }`;
+
+let P = null, ztex = null, vao = null;
+if (gl) {
+  try {
+    P = { surf: prog(VS_SURF, FS_SURF), bg: prog(VS_BG, FS_BG), floor: prog(VS_FLOOR, FS_FLOOR), beam: prog(VS_BEAM, FS_BEAM), plane: prog(VS_PLANE, FS_PLANE), part: prog(VS_PART, FS_PART) };
+    vao = gl.createVertexArray();
+    ztex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, ztex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, C, R);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  } catch (e) { console.error(e); P = null; }
+}
+if (!P) { $('nogl').hidden = false; cv.style.background = 'radial-gradient(circle at 60% 40%,#173036,#0a1517 70%)'; }
+
+// ---------- matrices ----------
+function persp(fy, asp, n, f) { const t = 1 / Math.tan(fy / 2), nf = 1 / (n - f); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) * nf, -1, 0, 0, 2 * f * n * nf, 0]; }
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const nrm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+function look(e, c) {
+  const z = nrm(sub(e, c)), x = nrm(crs([0, 1, 0], z)), y = crs(z, x);
+  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1];
+}
+function mul(a, b) { const r = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s; } return r; }
+
+// ---------- layout: keep the subject in the part of the screen the panels leave free ----------
+let VW = innerWidth, VH = innerHeight, DPR = 1, free = { x0: 0, y0: 0, x1: VW, y1: VH };
+function layout() {
+  VW = innerWidth; VH = innerHeight; DPR = Math.min(2, window.devicePixelRatio || 1);
+  const cw = Math.round(VW * DPR), chh = Math.round(VH * DPR);
+  if (cv.width !== cw || cv.height !== chh) { cv.width = cw; cv.height = chh; }
+  const top = $('top').getBoundingClientRect().bottom + 6, nav = $('nav').getBoundingClientRect().top - 6;
+  const card = $('card').getBoundingClientRect(), ch = $('chart');
+  const chart = ch.hidden ? null : ch.getBoundingClientRect();
+  let f;
+  if (VW >= 900) f = { x0: Math.max(card.right, chart ? chart.right : 0) + 8, x1: VW, y0: top, y1: nav };
+  else f = { x0: 0, x1: VW, y0: chart ? chart.bottom + 4 : top, y1: card.top - 4 };
+  if (f.x1 - f.x0 < VW * 0.34) { f.x0 = VW * 0.33; f.x1 = VW; }
+  if (f.y1 - f.y0 < VH * 0.24) { f.y0 = VH * 0.2; f.y1 = VH * 0.58; }
+  free = f;
+  drawChart();
+}
+
+// ---------- camera ----------
+let VP = null, EYE = [0, 0, 0];
+function camMats(still) {
+  const c = st.cam, cp = Math.cos(c.pitch);
+  const tg = [c.tx, c.ty, c.tz];
+  EYE = [tg[0] + c.dist * cp * Math.sin(c.yaw), tg[1] + c.dist * Math.sin(c.pitch), tg[2] + c.dist * cp * Math.cos(c.yaw)];
+  const fw = still ? VW : free.x1 - free.x0, fh = still ? VH : free.y1 - free.y0;
+  const p = persp(0.62, fw / fh, 0.05, 90);
+  if (!still) {
+    const sx = fw / VW, sy = fh / VH, cx = ((free.x0 + free.x1) / VW) - 1, cy = 1 - ((free.y0 + free.y1) / VH);
+    p[0] *= sx; p[5] *= sy; p[8] -= cx; p[9] -= cy;
+  }
+  VP = mul(p, look(EYE, tg));
+  return { up: [VP[1], VP[5], VP[9]] };
+}
+function proj(w) {
+  const m = VP, x = m[0] * w[0] + m[4] * w[1] + m[8] * w[2] + m[12], y = m[1] * w[0] + m[5] * w[1] + m[9] * w[2] + m[13], ww = m[3] * w[0] + m[7] * w[1] + m[11] * w[2] + m[15];
+  if (ww <= 0.05) return null;
+  return [(x / ww * 0.5 + 0.5) * VW, (0.5 - y / ww * 0.5) * VH];
+}
+
+// ---------- labels ----------
+const LB = {
+  crit: { p: () => W3(0.5, 0.05, 61), h: 'Re <i>s</i> = ½, the critical line' },
+  pole: { p: () => W3(1, 3.0, 0), h: 'pole at <i>s</i> = 1' },
+  r1: { p: () => W3(0.5, 1.3, ZS[0]), h: '½ + 14.135<i>i</i>' },
+  r2: { p: () => W3(0.5, 1.3, ZS[1]), h: '½ + 21.022<i>i</i>' },
+  r3: { p: () => W3(0.5, 1.3, ZS[2]), h: '½ + 25.011<i>i</i>' },
+  r4: { p: () => W3(0.5, 1.3, ZS[3]), h: '½ + 30.425<i>i</i>' },
+  tz2: { p: () => W3(-2, 1.4, 0), h: 'trivial zero at −2' },
+  cliff: { p: () => W3(-2.3, 2.7, 40), h: '|ζ| grows fast here', c: 'q' },
+  axs: { p: () => W3(3.0, 0.0, -3.2), h: 'σ = Re <i>s</i> →', c: 'q' },
+  axt: { p: () => W3(3.6, 0.0, 30), h: '<i>t</i> = Im <i>s</i>', c: 'q' },
+  pin: { p: () => W3(0.5, 0.05, ZS[0]), h: 'zeros stay at height 0' },
+  mir: { p: () => W3(0.5, 2.3, 40), h: 'the mirror, Re <i>s</i> = ½' },
+  g1: { p: () => W3(st.beta, 1.7, ZS[0]), h: () => `β + 14.13<i>i</i>`, c: 'w', show: () => st.beta > 0.5005 },
+  g2: { p: () => W3(1 - st.beta, 1.7, ZS[0]), h: () => `1 − β + 14.13<i>i</i>`, c: 'w', show: () => st.beta > 0.5005 },
+  nl: { p: () => W3(0.16, 0.05, 44), h: 'no zeros', c: 'w', show: () => st.chT > 4.4 },
+  nr: { p: () => W3(0.84, 0.05, 44), h: 'no zeros', c: 'w', show: () => st.chT > 1.6 }
+};
+const lbEl = {};
+for (const k in LB) {
+  const d = document.createElement('div'); d.className = 'lb' + (LB[k].c ? ' ' + LB[k].c : '');
+  if (typeof LB[k].h === 'string') d.innerHTML = LB[k].h;
+  d.style.opacity = 0; $('labels').appendChild(d); lbEl[k] = d;
+}
+function drawLabels() {
+  const on = new Set(CH[st.ch].labels);
+  for (const k in LB) {
+    const el = lbEl[k], L = LB[k];
+    let vis = on.has(k) && (!L.show || L.show()) && st.grid && st.grid.done > 20;
+    let p = null;
+    if (vis && VP) { p = proj(L.p()); if (!p || p[0] < 10 || p[0] > VW - 10 || p[1] < 40 || p[1] > VH - 10) vis = false; }
+    if (vis && typeof L.h === 'function') { const s = L.h(); if (el._h !== s) { el.innerHTML = s; el._h = s; el._w = 0; } }
+    el.style.opacity = vis ? 1 : 0;
+    if (vis) { const hw = (el._w || (el._w = el.offsetWidth || 120)) / 2, x = Math.max(hw + 8, Math.min(VW - hw - 8, p[0]));
+      el.style.transform = `translate(${x.toFixed(1)}px,${p[1].toFixed(1)}px) translate(-50%,-130%)`; }
+  }
+}
+
+// ---------- draw ----------
+const BG_TOP = [0.035, 0.07, 0.08], BG_BOT = [0.09, 0.16, 0.17], FOG = [0.075, 0.135, 0.145];
+const NB = 24, BUF = new Float32Array(NB * 4);
+let tNow = 0;
+function beacons() {
+  let n = 0;
+  const put = (s, t, a, k) => { if (n < NB && a > 0.01) { BUF.set([s, t, a, k], n * 4); n++; } };
+  const g = st.a.ghost, esc = st.beta > 0.5005 ? g : 0;
+  for (let i = 0; i < 14; i++) put(0.5, ZS[i], i === 0 ? 1 - esc : 1, 0);
+  put(-2, 0, st.a.trivial, 1);
+  put(st.beta, ZS[0], esc, 2); put(1 - st.beta, ZS[0], esc, 2);
+  return n;
+}
+function draw(still) {
+  if (!P || !st.grid) return;
+  const G = st.grid, a = st.a;
+  const { up } = camMats(still);
+  gl.bindVertexArray(vao);
+  gl.viewport(0, 0, cv.width, cv.height);
+  gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.BLEND);
+  gl.useProgram(P.bg.p); gl.uniform3fv(P.bg.u.uTop, BG_TOP); gl.uniform3fv(P.bg.u.uBot, BG_BOT);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
+  const fogN = st.cam.dist * 0.85, fogF = st.cam.dist * 2.7;
+  const forb = [a.forbid > 0 ? forbL() : 0, a.forbid > 0 ? forbR() : 1, a.forbid, 0];
+  if (G.done > 1) {
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL);
+    const u = P.surf.u; gl.useProgram(P.surf.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ztex); gl.uniform1i(u.uZ, 0);
+    gl.uniform1i(u.uC, C); gl.uniform1i(u.uRows, G.done);
+    gl.uniformMatrix4fv(u.uVP, false, VP);
+    gl.uniform1f(u.uMorph, a.morph); gl.uniform1f(u.uMode, a.mode); gl.uniform1f(u.uPhi, st.phi * Math.PI / 180);
+    gl.uniform1f(u.uP4, st.p4); gl.uniform1f(u.uT0, T0); gl.uniform1f(u.uDT, DT);
+    gl.uniform3f(u.uS, SX, SY, ST); gl.uniform3f(u.uCen, 0.62, 0, -3.6);
+    gl.uniform3fv(u.uEye, EYE); gl.uniform3fv(u.uFog, FOG); gl.uniform1f(u.uFogN, fogN); gl.uniform1f(u.uFogF, fogF);
+    gl.uniform1f(u.uCrit, a.crit); gl.uniform4fv(u.uForbid, forb);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, (G.done - 1) * (2 * C + 2));
+  }
+  gl.enable(gl.DEPTH_TEST); gl.depthMask(false);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  { const u = P.floor.u; gl.useProgram(P.floor.p); gl.uniformMatrix4fv(u.uVP, false, VP);
+    gl.uniform4f(u.uRect, -5.2, 2.0, 6.0, -9.0); gl.uniform3f(u.uS, SX, SY, ST); gl.uniform3fv(u.uEye, EYE); gl.uniform3fv(u.uFog, FOG);
+    gl.uniform1f(u.uFogN, fogN); gl.uniform1f(u.uFogF, fogF); gl.uniform1f(u.uCrit, a.crit); gl.uniform1f(u.uMode, a.mode); gl.uniform4fv(u.uForbid, forb);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  gl.blendFunc(gl.ONE, gl.ONE);
+  if (a.plane > 0.01) { const u = P.plane.u; gl.useProgram(P.plane.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3f(u.uS, SX, SY, ST); gl.uniform1f(u.uA, a.plane); gl.uniform1f(u.uTime, tNow); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+  const nb = beacons();
+  if (nb && G.done > 60) {
+    const u = P.beam.u; gl.useProgram(P.beam.p); gl.uniformMatrix4fv(u.uVP, false, VP);
+    gl.uniform3f(u.uS, SX, SY, ST); gl.uniform3fv(u.uEye, EYE); gl.uniform3fv(u.uUp, up); gl.uniform4fv(u.uB, BUF);
+    gl.uniform1f(u.uBeam, a.beam);
+    gl.uniform1f(u.uShape, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nb);
+    gl.uniform1f(u.uShape, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nb);
+  }
+  if (a.parts > 0.01) {
+    const u = P.part.u; gl.useProgram(P.part.p); gl.uniformMatrix4fv(u.uVP, false, VP);
+    gl.uniform3f(u.uS, SX, SY, ST); gl.uniform3f(u.uCen, 0.62, 0, -3.6);
+    gl.uniform1f(u.uP, Math.min(1, st.chT / 6)); gl.uniform1f(u.uPx, 1.6 * DPR * (still ? 3840 / VW / DPR : 1)); gl.uniform1f(u.uTime, tNow); gl.uniform1f(u.uAlpha, a.parts);
+    gl.uniform1f(u.uT0, T0); gl.uniform1f(u.uDT, DT); gl.uniform1i(u.uRows, G.done); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ztex); gl.uniform1i(u.uZ, 0);
+    gl.drawArrays(gl.POINTS, 0, 175187);
+  }
+  gl.disable(gl.BLEND); gl.depthMask(true);
+}
+const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const forbR = () => 1 - 0.5 * ease((st.chT - 0.6) / 2.4);
+const forbL = () => 0.5 * ease((st.chT - 3.4) / 2.4);
+
+// ---------- charts ----------
+const ccv = $('cv'), cx2 = ccv.getContext('2d');
+const SUP = s => String(s).replace(/[-0-9]/g, d => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(d)]);
+const COL = { ink: '#efece3', mute: '#a9b6b3', line: 'rgba(239,236,227,.16)', teal: '#40c2ae', acc: '#ff5a3c', sand: '#f1d9a6', band: 'rgba(239,236,227,.07)' };
+function sizeChart() {
+  const r = ccv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(10, Math.round(r.width * d)), h = Math.max(10, Math.round(r.height * d));
+  if (ccv.width !== w || ccv.height !== h) { ccv.width = w; ccv.height = h; }
+  cx2.setTransform(d, 0, 0, d, 0, 0);
+  return [r.width, r.height];
+}
+function tag(s, x, y, al, col) {
+  cx2.font = '13px Inter, system-ui, sans-serif'; const tw = cx2.measureText(s).width, x0 = al === 'right' ? x - tw : al === 'center' ? x - tw / 2 : x;
+  cx2.fillStyle = 'rgba(8,17,19,.86)'; cx2.fillRect(x0 - 5, y - 13, tw + 10, 18); txt(s, x, y, al, col);
+}
+function txt(s, x, y, al, col, sz) { cx2.fillStyle = col || COL.mute; cx2.font = `${sz || 13}px Inter, system-ui, sans-serif`; cx2.textAlign = al || 'left'; cx2.fillText(s, x, y); }
+function drawChart() {
+  const kind = CH[st.ch].chart;
+  if (!kind || $('chart').hidden) return;
+  const [w, h] = sizeChart();
+  cx2.clearRect(0, 0, w, h);
+  if (kind === 'zeros') chartZeros(w, h);
+  else if (kind === 'primes') chartPrimes(w, h);
+  else if (kind === 'escape' || kind === 'proof') chartEscape(w, h, kind === 'proof');
+  else if (kind === 'stepanov') chartHasse(w, h);
+}
+
+// zeta along a vertical line, with the origin marked
+function chartZeros(w, h) {
+  if (st.lineSig !== st.sig) { st.line = RHM.zetaLine(st.sig, 0, 62, 2600); st.lineSig = st.sig; }
+  const L = st.line, n = L.length / 2;
+  const x0 = -1.7, x1 = 3.5, y0 = -2.7, y1 = 2.7;
+  const sc = Math.min((w - 20) / (x1 - x0), (h - 30) / (y1 - y0));
+  const ox = w / 2 - (x0 + x1) / 2 * sc, oy = (h - 14) / 2 + (y0 + y1) / 2 * sc;
+  const X = v => ox + v * sc, Y = v => oy - v * sc;
+  cx2.strokeStyle = COL.line; cx2.lineWidth = 1; cx2.beginPath();
+  cx2.moveTo(X(x0), Y(0)); cx2.lineTo(X(x1), Y(0)); cx2.moveTo(X(0), Y(y0)); cx2.lineTo(X(0), Y(y1)); cx2.stroke();
+  txt('Re ζ', X(x1) - 4, Y(0) - 6, 'right'); txt('Im ζ', X(0) + 6, Y(y1) + 12);
+  cx2.lineWidth = 1.4; cx2.lineJoin = 'round';
+  let best = 1e9;
+  for (let i = 1; i < n; i++) {
+    const t = i / n; cx2.strokeStyle = `rgba(239,236,227,${0.25 + 0.7 * t})`;
+    cx2.beginPath(); cx2.moveTo(X(L[2 * i - 2]), Y(L[2 * i - 1])); cx2.lineTo(X(L[2 * i]), Y(L[2 * i + 1])); cx2.stroke();
+    if (i > 40) best = Math.min(best, Math.hypot(L[2 * i], L[2 * i + 1]));
+  }
+  cx2.strokeStyle = COL.acc; cx2.lineWidth = 2; cx2.beginPath(); cx2.arc(X(0), Y(0), 7, 0, 7); cx2.stroke();
+  const k = Math.floor(((tNow * 0.08) % 1) * (n - 1));
+  cx2.fillStyle = COL.acc; cx2.beginPath(); cx2.arc(X(L[2 * k]), Y(L[2 * k + 1]), 4.5, 0, 7); cx2.fill();
+  const on = Math.abs(st.sig - 0.5) < 0.004;
+  txt(`t = ${(62 * k / (n - 1)).toFixed(1)}`, 4, h - 4, 'left', COL.mute);
+  txt(on ? 'σ = ½: the curve runs through 0 at all 14 zeros' : `σ = ${st.sig.toFixed(2)}: never reaches 0 (closest ${best.toFixed(2)})`, w - 4, h - 4, 'right', on ? COL.ink : COL.sand);
+}
+
+function axesLog(w, h, pad, X0, X1, step) {
+  cx2.strokeStyle = COL.line; cx2.lineWidth = 1;
+  for (let k = Math.ceil(X0); k <= X1; k += step) {
+    const x = pad.l + (k - X0) / (X1 - X0) * (w - pad.l - pad.r);
+    cx2.beginPath(); cx2.moveTo(x, pad.t); cx2.lineTo(x, h - pad.b); cx2.stroke();
+    txt('10' + SUP(k), x, h - pad.b + 16, 'center');
+  }
+  const lastK = X0 + Math.floor((X1 - X0) / step) * step, lastX = pad.l + (lastK - X0) / (X1 - X0) * (w - pad.l - pad.r);
+  if (w - pad.r - lastX > 34) txt('y', w - pad.r, h - pad.b + 16, 'right', COL.ink);
+}
+function chartPrimes(w, h) {
+  const pad = { l: 56, r: 10, t: 10, b: 24 }, X0 = 1, X1 = 12, Ymax = 0.062;
+  const X = lx => pad.l + (lx - X0) / (X1 - X0) * (w - pad.l - pad.r);
+  const Y = v => pad.t + (Ymax - v) / (2 * Ymax) * (h - pad.t - pad.b);
+  cx2.fillStyle = COL.band; cx2.fillRect(pad.l, Y(0.0462), w - pad.l - pad.r, Y(-0.0462) - Y(0.0462));
+  cx2.setLineDash([4, 4]); cx2.strokeStyle = 'rgba(239,236,227,.35)';
+  for (const v of [0.0462, -0.0462]) { cx2.beginPath(); cx2.moveTo(pad.l, Y(v)); cx2.lineTo(w - pad.r, Y(v)); cx2.stroke(); }
+  cx2.setLineDash([]);
+  axesLog(w, h, pad, X0, X1, w < 420 ? 2 : 1);
+  txt('+0.046', pad.l - 6, Y(0.0462) + 4, 'right'); txt('0', pad.l - 6, Y(0) + 4, 'right'); txt('−0.046', pad.l - 6, Y(-0.0462) + 4, 'right');
+  const M = st.model;
+  if (M) { cx2.strokeStyle = COL.teal; cx2.lineWidth = 1.3; cx2.beginPath(); for (let i = 0; i < M.ys.length; i++) { const x = X(Math.log10(M.ys[i])), y = Y(M.v[i]); i ? cx2.lineTo(x, y) : cx2.moveTo(x, y); } cx2.stroke(); }
+  const B = st.band;
+  if (B) { cx2.strokeStyle = COL.ink; cx2.lineWidth = 1.5; cx2.beginPath(); for (let i = 0; i < B.ys.length; i++) { const x = X(Math.log10(B.ys[i])), y = Y(B.v[i]); i ? cx2.lineTo(x, y) : cx2.moveTo(x, y); } cx2.stroke();
+    txt(`${B.primes.toLocaleString('en-US')} primes · largest |value| ${B.max.toFixed(4)}`, w - pad.r, pad.t + 14, 'right', COL.ink); }
+  else txt('Sieving 10,000,000 integers…', w - pad.r, pad.t + 14, 'right', COL.sand);
+}
+
+// asinh-scaled chart of the prime sum with an escaped zero, a ceiling and its windows
+const WIN = [[4, 6], [9, 13.5], [20, 30], [45, 67.5], [100, 150]];
+function escapeInfo() {
+  const b = st.beta, g = ZS[0], esc = b > 0.5005, th = 0.5 + (b - 0.5) / 2;
+  const coef = 2 / Math.hypot(b * (b - 1) - g * g, g * (2 * b - 1));
+  const cross = esc ? Math.log10(1 / coef) / (b - th) : Infinity;
+  return { b, g, esc, th, coef, cross, X1: esc ? Math.min(100, Math.max(12, cross * 1.4)) : 12 };
+}
+function chartEscape(w, h, quiet) {
+  const E = escapeInfo(), b = quiet ? 0.5 : E.b, esc = quiet ? false : E.esc, X0 = 1, X1 = quiet ? 60 : E.X1;
+  const pad = { l: 56, r: 10, t: 12, b: 24 };
+  const N = Math.min(8000, Math.max(1600, Math.round((X1 - X0) * 80)));
+  const vals = new Float64Array(N);
+  let vmax = 0.06;
+  const ON = st.onl;
+  for (let i = 0; i < N; i++) {
+    const lx = X0 + (X1 - X0) * i / (N - 1), L = lx * Math.LN10;
+    let v = 0;
+    if (ON) { const f = (lx - 1) / 99 * (ON.n - 1), j = Math.min(ON.n - 2, Math.floor(f)), r = f - j; v = ON.v[j] * (1 - r) + ON.v[j + 1] * r; }
+    v += esc ? RHM.pair(L, b, E.g) + RHM.pair(L, 1 - b, E.g) : 2 * Math.cos(E.g * L) / (0.25 + E.g * E.g);
+    vals[i] = v; vmax = Math.max(vmax, Math.abs(v));
+  }
+  const ceil = lx => Math.pow(10, (E.th - 0.5) * lx);
+  vmax = Math.max(vmax, esc ? ceil(X1) : quiet ? Math.pow(10, 0.06 * X1) : 0);
+  const s0 = 0.02, A = Math.asinh(vmax * 1.08 / s0);
+  const X = lx => pad.l + (lx - X0) / (X1 - X0) * (w - pad.l - pad.r);
+  const Y = v => pad.t + (1 - Math.asinh(v / s0) / A) / 2 * (h - pad.t - pad.b);
+  for (const [a, c] of WIN) if (a < X1) { cx2.fillStyle = 'rgba(241,217,166,.07)'; cx2.fillRect(X(a), pad.t, X(Math.min(c, X1)) - X(a), h - pad.t - pad.b); }
+  cx2.fillStyle = COL.band; cx2.fillRect(pad.l, Y(0.0462), w - pad.l - pad.r, Y(-0.0462) - Y(0.0462));
+  axesLog(w, h, pad, X0, X1, Math.max(1, Math.ceil((X1 - X0) / (w < 420 ? 5 : 9))));
+  const ticks = [0.0462, 1, 1e3, 1e6, 1e12, 1e24, 1e48].filter(v => v < vmax * 1.05 || v === 0.0462);
+  cx2.strokeStyle = COL.line;
+  for (const v of ticks) { cx2.beginPath(); cx2.moveTo(pad.l, Y(v)); cx2.lineTo(w - pad.r, Y(v)); cx2.stroke(); txt(v < 1 ? '0.046' : v === 1 ? '1' : '10' + SUP(Math.round(Math.log10(v))), pad.l - 6, Y(v) + 4, 'right'); }
+  cx2.setLineDash([6, 5]); cx2.strokeStyle = COL.sand; cx2.lineWidth = 1.4; cx2.beginPath();
+  const thq = quiet ? 0.5 + 0.06 : E.th;
+  for (let i = 0; i <= 200; i++) { const lx = X0 + (X1 - X0) * i / 200, y = Y(Math.pow(10, (thq - 0.5) * lx)); i ? cx2.lineTo(X(lx), y) : cx2.moveTo(X(lx), y); }
+  cx2.stroke(); cx2.setLineDash([]);
+  cx2.lineWidth = 2.2; cx2.strokeStyle = COL.sand;
+  for (const [a, c] of WIN) if (a < X1) { cx2.beginPath(); for (let i = 0; i <= 40; i++) { const lx = a + (Math.min(c, X1) - a) * i / 40, y = Y(Math.pow(10, (thq - 0.5) * lx)); i ? cx2.lineTo(X(lx), y) : cx2.moveTo(X(lx), y); } cx2.stroke(); }
+  { const lx = X0 + (X1 - X0) * 0.06; tag(quiet ? 'ceiling yᶿ, θ just above ½' : `ceiling yᶿ, θ = ${E.th.toFixed(3)}`, X(lx), Y(Math.pow(10, (thq - 0.5) * lx)) + 20, 'left', COL.sand); }
+  cx2.strokeStyle = esc ? COL.acc : COL.teal; cx2.lineWidth = esc ? 1.3 : 1.2; cx2.beginPath();
+  for (let i = 0; i < N; i++) { const x = X(X0 + (X1 - X0) * i / (N - 1)), y = Y(vals[i]); i ? cx2.lineTo(x, y) : cx2.moveTo(x, y); }
+  cx2.stroke();
+  const B = st.band;
+  if (B) { cx2.strokeStyle = COL.ink; cx2.lineWidth = 1.4; cx2.beginPath(); for (let i = 0; i < B.ys.length; i += 2) { const x = X(Math.log10(B.ys[i])), y = Y(B.v[i]); i ? cx2.lineTo(x, y) : cx2.moveTo(x, y); } cx2.stroke(); }
+  let hit = null;
+  if (esc) for (let i = 0; i < N; i++) { const lx = X0 + (X1 - X0) * i / (N - 1); if (vals[i] > ceil(lx) && WIN.some(([a, c]) => lx >= a && lx <= c)) { hit = [lx, vals[i]]; break; } }
+  if (hit) { const hx = X(hit[0]), hy = Y(hit[1]), right = hx > w * 0.6; cx2.fillStyle = COL.acc; cx2.beginPath(); cx2.arc(hx, hy, 5.5, 0, 7); cx2.fill();
+    tag('breaks the ceiling', right ? hx - 12 : hx + 12, hy > pad.t + 26 ? hy - 10 : hy + 24, right ? 'right' : 'left', COL.ink); }
+  else if (esc) tag(`crosses near y ≈ 10${SUP(Math.round(E.cross))} →`, w - pad.r - 4, pad.t + 28, 'right', COL.ink);
+  const rd = $('readout');
+  if (!quiet && rd) rd.innerHTML = esc
+    ? `<b>β = ${b.toFixed(3)}</b>: the wave outgrows √<i>y</i> by a factor <i>y</i><sup>${(b - 0.5).toFixed(3)}</sup> and breaks the ceiling <i>y</i><sup>${E.th.toFixed(3)}</sup> near <i>y</i> ≈ 10<sup>${Math.round(E.cross)}</sup>.`
+    : '<b>β = ½</b>: every wave stays inside the band. Drag the slider to push the zero off the line.';
+}
+
+function chartHasse(w, h) {
+  if (!st.hasse) st.hasse = RHM.hasse(4000, 1, 1);
+  const H = st.hasse, pad = { l: 56, r: 10, t: 10, b: 24 }, hw = Math.min(110, w * 0.2), pw = w - pad.l - pad.r - hw - 12;
+  const X = p => pad.l + p / 4000 * pw, Y = v => pad.t + (1.25 - v) / 2.5 * (h - pad.t - pad.b);
+  cx2.fillStyle = COL.band; cx2.fillRect(pad.l, Y(1), pw, Y(-1) - Y(1));
+  cx2.strokeStyle = COL.line; cx2.lineWidth = 1;
+  for (const v of [1, 0, -1]) { cx2.beginPath(); cx2.moveTo(pad.l, Y(v)); cx2.lineTo(pad.l + pw, Y(v)); cx2.stroke(); }
+  txt('+2√p', pad.l - 6, Y(1) + 4, 'right'); txt('0', pad.l - 6, Y(0) + 4, 'right'); txt('−2√p', pad.l - 6, Y(-1) + 4, 'right');
+  for (const p of [1000, 2000, 3000]) txt(p.toLocaleString('en-US'), X(p), h - pad.b + 16, 'center');
+  txt('p', pad.l + pw + 14, h - pad.b + 16, 'left', COL.ink);
+  cx2.fillStyle = COL.sand;
+  for (let i = 0; i < H.ps.length; i++) { cx2.beginPath(); cx2.arc(X(H.ps[i]), Y(H.vs[i]), 1.7, 0, 7); cx2.fill(); }
+  const bins = 24, cnt = new Array(bins).fill(0);
+  for (const v of H.vs) cnt[Math.min(bins - 1, Math.floor((v + 1) / 2 * bins))]++;
+  const hx = pad.l + pw + 12, mx = Math.max(...cnt), bh = (Y(-1) - Y(1)) / bins;
+  cx2.fillStyle = 'rgba(241,217,166,.55)';
+  for (let i = 0; i < bins; i++) { const v1 = -1 + 2 * (i + 1) / bins; cx2.fillRect(hx, Y(v1), cnt[i] / mx * hw * 0.9, bh - 1); }
+  cx2.strokeStyle = COL.teal; cx2.lineWidth = 1.5; cx2.beginPath();
+  const tot = H.vs.length * (2 / bins), peak = tot * 2 / Math.PI;
+  for (let i = 0; i <= 60; i++) { const v = -1 + 2 * i / 60, d = tot * (2 / Math.PI) * Math.sqrt(1 - v * v); const x = hx + d / Math.max(mx, peak) * hw * 0.9; i ? cx2.lineTo(x, Y(v)) : cx2.moveTo(x, Y(v)); }
+  cx2.stroke();
+  txt(`${H.ps.length} primes, none outside`, pad.l + pw, pad.t + 14, 'right', COL.ink);
+}
+
+// ---------- chapters ----------
+function go(i, instant) {
+  i = Math.max(0, Math.min(CH.length - 1, i));
+  const c = CH[i];
+  st.ch = i; st.chT = 0;
+  for (const el of document.querySelectorAll('.ch')) el.hidden = el.id !== 'c-' + c.id;
+  for (const b of $('chips').children) b.setAttribute('aria-current', +b.dataset.i === i ? 'step' : 'false');
+  const cur = $('chips').children[i]; if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'center', behavior: instant || RM.matches ? 'auto' : 'smooth' });
+  $('prev').disabled = i === 0; $('next').disabled = i === CH.length - 1;
+  const [tx, ty, tz, yaw, pitch, dist] = c.cam;
+  st.goal = { tx, ty, tz, yaw, pitch, dist };
+  if (instant || RM.matches) Object.assign(st.cam, st.goal);
+  const ch = $('chart');
+  ch.hidden = !c.chart; document.body.classList.toggle('with-chart', !!c.chart);
+  if (c.chart) { const src = document.querySelector(`#cap-src [data-for="${c.chart}"]`); $('cap').innerHTML = src ? src.innerHTML : ''; }
+  if (c.id === 'mirror') setFx(true);
+  if (!TEST && location.hash.slice(1) !== c.id && !(i === 0 && !location.hash)) location.hash = c.id;
+  $('card').scrollTop = 0;
+  layout();
+}
+function setFx(on) { st.fx = on; $('fx').setAttribute('aria-pressed', on); $('fz').setAttribute('aria-pressed', !on); }
+$('chips').innerHTML = CH.map((c, i) => `<button data-i="${i}">${c.name}</button>`).join('');
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); });
+$('prev').onclick = () => go(st.ch - 1); $('next').onclick = () => go(st.ch + 1);
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(IDX[b.dataset.go]); });
+addEventListener('hashchange', () => { const i = IDX[location.hash.slice(1)]; if (i !== undefined && i !== st.ch) go(i); });
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight') { go(st.ch + 1); e.preventDefault(); }
+  else if (e.key === 'ArrowLeft') { go(st.ch - 1); e.preventDefault(); }
+  else if (e.key === 'Escape' && !$('shot').hidden) $('shotx').click();
+});
+
+// controls
+const bindRange = (id, key, fmt, after) => { const el = $(id), out = $(id + 'v'); const f = () => { st[key] = +el.value; out.textContent = fmt(st[key]); after && after(); }; el.addEventListener('input', f); f(); };
+bindRange('phi', 'phi', v => v.toFixed(0) + '°', () => {});
+$('phi').addEventListener('pointerdown', () => setSpin(false));
+bindRange('p4', 'p4', v => v.toFixed(2));
+bindRange('sig', 'sig', v => v.toFixed(2), drawChart);
+bindRange('beta', 'beta', v => v.toFixed(3), drawChart);
+function setSpin(on) { st.spin = on; $('spin').setAttribute('aria-pressed', on); $('spin').textContent = on ? 'Pause the turn' : 'Resume the turn'; }
+$('spin').onclick = () => setSpin(!st.spin);
+if (RM.matches) setSpin(false);
+$('fz').onclick = () => setFx(false); $('fx').onclick = () => setFx(true);
+$('replay').onclick = () => { st.chT = 0; };
+
+// ---------- orbit ----------
+const ptr = new Map(); let pinch = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY, e.button, e.shiftKey]); cv.classList.add('drag'); st.idle = 0;
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+cv.addEventListener('pointermove', e => {
+  const p = ptr.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; st.idle = 0;
+  const g = st.goal;
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) g.dist = Math.max(2.5, Math.min(30, g.dist * pinch / d)); pinch = d; return; }
+  if (p[2] === 2 || p[3]) { const s = g.dist * 0.0016, cy = Math.cos(g.yaw), sy = Math.sin(g.yaw); g.tx -= (dx * cy) * s; g.tz += (dx * sy) * s; g.ty += dy * s; }
+  else { g.yaw -= dx * 0.0052; g.pitch = Math.max(0.04, Math.min(1.5, g.pitch + dy * 0.0045)); }
+});
+const up = e => { ptr.delete(e.pointerId); if (!ptr.size) cv.classList.remove('drag'); pinch = 0; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { e.preventDefault(); st.idle = 0; st.goal.dist = Math.max(2.5, Math.min(30, st.goal.dist * Math.exp(e.deltaY * 0.0011))); }, { passive: false });
+
+// ---------- UHD still ----------
+$('still').onclick = () => {
+  if (!P || !st.grid) return;
+  const w = 3840, h = Math.round(3840 * VH / VW), ow = cv.width, oh = cv.height;
+  cv.width = w; cv.height = h; draw(true);
+  cv.toBlob(b => {
+    cv.width = ow; cv.height = oh; draw();
+    if (!b) return;
+    const img = $('shotimg'); if (img.src) URL.revokeObjectURL(img.src);
+    img.src = URL.createObjectURL(b); $('shotcap').textContent = `${w} × ${h} pixels. Right-click or long-press the image to save it.`;
+    $('shot').hidden = false; $('shotx').focus();
+  }, 'image/png');
+};
+$('shotx').onclick = () => { $('shot').hidden = true; $('still').focus(); };
+
+// ---------- computation ----------
+function startGrid() {
+  st.grid = RHM.makeGrid(C, R, T0, DT);
+}
+function stepGrid(budget) {
+  const G = st.grid; if (!G || G.done >= R) return false;
+  const t0 = performance.now(), r0 = G.done;
+  while (G.done < R && performance.now() - t0 < budget) RHM.gridRows(G, G.done, Math.min(R, G.done + 4));
+  if (P) { gl.bindTexture(gl.TEXTURE_2D, ztex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r0, C, G.done - r0, gl.RGBA, gl.FLOAT, G.F, r0 * C * 4); }
+  const pct = Math.round(G.done / R * 100);
+  $('prog').innerHTML = G.done < R ? `Computing ζ(<i>s</i>) at ${(C * R).toLocaleString('en-US')} points · ${pct}%` : `${(C * R).toLocaleString('en-US')} values of ζ(<i>s</i>)`;
+  if (G.done >= R) setTimeout(afterGrid, 30);
+  return true;
+}
+function logspace(a, b, n) { const out = new Float64Array(n); for (let i = 0; i < n; i++) out[i] = Math.pow(10, a + (b - a) * i / (n - 1)); return out; }
+function afterGrid() {
+  const ym = logspace(1, 12, 2400);
+  st.model = { ys: ym, v: RHM.waves(ym, ZS, 1000, 0) };
+  const xs = logspace(1, 100, 20000);
+  st.onl = { n: xs.length, v: RHM.waves(xs, ZS, 200, 1) };
+  drawChart();
+  setTimeout(() => {
+    const ys = logspace(1, 7, 2400), r = RHM.primeBand(1e7, ys);
+    let mx = 0; for (let i = 0; i < ys.length; i++) if (ys[i] >= 10) mx = Math.max(mx, Math.abs(r.v[i]));
+    st.band = { ys, v: r.v, primes: r.primes, max: mx };
+    $('prog').innerHTML = `${(C * R).toLocaleString('en-US')} values of ζ(<i>s</i>) · ${r.primes.toLocaleString('en-US')} primes sieved`;
+    drawChart();
+  }, 60);
+}
+
+// ---------- loop ----------
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; tNow += dt; st.chT += dt; st.idle += dt;
+  if (document.hidden) { requestAnimationFrame(tick); return; }
+  stepGrid(10);
+  const c = CH[st.ch], A = st.a, k = 1 - Math.exp(-dt * 3.2);
+  const T = { mode: c.mode, morph: c.id === 'mirror' ? (st.fx ? 1 : 0) : c.morph, beam: c.beam, crit: c.crit, plane: c.plane, ghost: c.ghost || 0, forbid: c.forbid || 0, parts: c.parts || 0, trivial: c.trivial || 0 };
+  for (const key in T) A[key] += (T[key] - A[key]) * (RM.matches ? 1 : k);
+  if (c.id === 'fourth-axis' && st.spin && !RM.matches) { st.phi = (st.phi + dt * 24) % 360; $('phi').value = st.phi; $('phiv').textContent = st.phi.toFixed(0) + '°'; }
+  if (c.orbit && st.idle > 2.5 && !RM.matches) st.goal.yaw += dt * 0.06;
+  const kc = RM.matches ? 1 : 1 - Math.exp(-dt * 2.4);
+  for (const key in st.goal) st.cam[key] += (st.goal[key] - st.cam[key]) * kc;
+  if (c.id === 'proof') { const s1 = $('st1'), s2 = $('st2'), s3 = $('st3'); s1.classList.toggle('on', st.chT < 1); s2.classList.toggle('on', st.chT >= 1 && st.chT < 3.4); s3.classList.toggle('on', st.chT >= 3.4); }
+  draw(); drawLabels();
+  if (c.chart === 'zeros') drawChart();
+  requestAnimationFrame(tick);
+}
+
+// ---------- boot ----------
+addEventListener('resize', layout);
+new ResizeObserver(() => layout()).observe($('card'));
+startGrid();
+const h0 = IDX[location.hash.slice(1)];
+go(h0 === undefined ? 0 : h0, true);
+if (P) {
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('nogl').hidden = false; });
+}
+if (TEST) {
+  window.RH = {
+    finish() { while (st.grid.done < R) RHM.gridRows(st.grid, st.grid.done, Math.min(R, st.grid.done + 40)); gl && P && (gl.bindTexture(gl.TEXTURE_2D, ztex), gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, C, R, gl.RGBA, gl.FLOAT, st.grid.F, 0)); stepGrid(1); },
+    after() { afterGrid(); },
+    go(id, t) { go(IDX[id], true); st.chT = t || 0; Object.assign(st.cam, st.goal);
+      const c = CH[st.ch]; Object.assign(st.a, { mode: c.mode, morph: c.id === 'mirror' ? (st.fx ? 1 : 0) : c.morph, beam: c.beam, crit: c.crit, plane: c.plane, ghost: c.ghost || 0, forbid: c.forbid || 0, parts: c.parts || 0, trivial: c.trivial || 0 }); },
+    set(o) { Object.assign(st, o); },
+    frame() { layout(); draw(); drawLabels(); drawChart(); },
+    st
+  };
+} else requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
