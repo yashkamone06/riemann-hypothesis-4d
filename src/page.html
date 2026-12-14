@@ -10,10 +10,15 @@
 <meta property="og:description" content="An interactive 4D simulation of the Riemann zeta function and the proof announced in November 2026.">
 <!--OGIMAGE-->
 <meta name="theme-color" content="#0a1517">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://riemann-hypothesis-4d.vercel.app/">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"LearningResource","name":"Riemann hypothesis in 4D","url":"https://riemann-hypothesis-4d.vercel.app/","image":"https://riemann-hypothesis-4d.vercel.app/preview.jpg","description":"An interactive 4D simulation of the Riemann zeta function, the prime numbers and the computer-checked proof of the Riemann hypothesis announced in November 2026.","inLanguage":"en","learningResourceType":"Interactive simulation","about":["Riemann hypothesis","Riemann zeta function","Prime numbers"],"isAccessibleForFree":true}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1517'/%3E%3Ctext x='32' y='47' font-size='42' text-anchor='middle' fill='%23ff5a3c' font-family='Georgia,serif' font-style='italic'%3E%CE%B6%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=STIX+Two+Text:ital@0;1&display=swap">
+<script>{const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=STIX+Two+Text:ital@0;1&display=swap';document.head.appendChild(l)}</script>
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=STIX+Two+Text:ital@0;1&amp;display=swap"></noscript>
 <style>
 /* One night palette in both themes: deep teal-ink ground, paper-white ink, vermilion accent. The 3D surface carries its own phase colours. */
 :root{color-scheme:dark;--bg:#0a1517;--ink:#efece3;--mute:#a9b6b3;--line:rgba(239,236,227,.13);--panel:rgba(8,17,19,.86);--acc:#ff5a3c;--teal:#40c2ae;--sand:#f1d9a6;
@@ -53,7 +58,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="labels" aria-hidden="true"></div>
 <header id="top">
   <div class="brand">ζ in four dimensions</div>
-  <div class="tools"><span id="prog">Computing ζ(<i>s</i>)…</span><button class="btn" id="plain">Plain English</button><button class="btn" id="still" title="Render the current view at 3840 pixels wide">UHD still</button></div>
+  <div class="tools"><span id="prog">Computing ζ(<i>s</i>)…</span><button class="btn" id="tourstop" hidden>Stop the tour</button><button class="btn" id="plain">Plain English</button><button class="btn" id="still" title="Render the current view at 3840 pixels wide">UHD still</button></div>
 </header>
 
 <style>
@@ -61,7 +66,11 @@ button{font:inherit;color:inherit;cursor:pointer}
   background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px 24px 20px;overscroll-behavior:contain}
 .ch{display:flex;flex-direction:column}
 .ch[hidden]{display:none}
-.ch>h2{order:-2}.ch>.ctl,.ch>.seg,.ch>.btn,.ch>#readout{order:-1}.ch>.seg,.ch>.btn{align-self:flex-start;margin-bottom:14px}
+.ch>h2{order:-2}.ch>.ctl,.ch>.seg,.ch>.btn,.ch>#readout,.ch>.ctlrow{order:-1}
+.ctlrow{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 14px}
+.tl{list-style:none;margin:6px 0 14px;padding:0}
+.tl li{display:grid;grid-template-columns:4.8em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.45}
+.tl b{font-weight:600}.tl span{color:var(--mute)}.ch>.seg,.ch>.btn{align-self:flex-start;margin-bottom:14px}
 h1,h2{font-family:var(--fd);font-weight:400;line-height:1.05;margin:0 0 14px;letter-spacing:-.005em}
 h1{font-size:clamp(32px,4.6vw,52px)}
 h2{font-size:clamp(32px,3.4vw,42px)}
@@ -105,7 +114,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   <article class="ch" id="c-start">
     <h1>The Riemann hypothesis, in four dimensions</h1>
     <p>Feed the zeta function a point of one plane and it returns a point of another, so its graph needs four dimensions. This page computes ζ(<i>s</i>) at about 600,000 points, then walks through the proof that was announced, and checked by computer, in November 2026.</p>
-    <div class="row"><button class="btn pri" data-go="four-dimensions">Start the walk-through</button><button class="btn" data-guide>Read it in plain English</button></div>
+    <div class="row"><button class="btn pri" data-go="four-dimensions">Start the walk-through</button><button class="btn" id="tour">Take the 2-minute tour</button><button class="btn" data-guide>Read it in plain English</button></div>
     <p class="small" style="margin:10px 0 0">Drag to orbit, scroll or pinch to zoom.</p>
     <span class="stat" style="margin:16px 0 0;align-self:flex-start">Announced 20 Nov 2026 · machine-checked · not yet refereed</span>
   </article>
@@ -147,6 +156,14 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
     <p>A zero on the line makes a wave about √<i>y</i> tall, so <i>G</i>(<i>y</i>)/√<i>y</i> stays inside a fixed band of half-width 2 + γ − log 4π ≈ 0.046.</p>
   </article>
 
+  <article class="ch" id="c-rebuild" hidden>
+    <h2>Rebuild the primes from the zeros</h2>
+    <p>Start with a smooth line. Then subtract one wave for each zero, exactly as Riemann's explicit formula says. With a few waves it is only a wobble. With a hundred, sharp steps appear at 2, 3, 5, 7, 11 …, exactly where the primes are.</p>
+    <p>The staircase rises by ln <i>p</i> at every prime <i>p</i>, and at prime powers such as 4, 8 and 9. Nothing about primes goes in, only the zeros.</p>
+    <div class="ctl"><label for="kz">Zeros used <output id="kzv">0</output></label><input type="range" id="kz" min="0" max="100" step="1" value="0"></div>
+    <div class="ctlrow"><button class="btn" id="kplay">Add the zeros one by one</button><button class="btn" id="hear">Hear the first 30 zeros</button></div>
+  </article>
+
   <article class="ch" id="c-escape" hidden>
     <h2>What if a zero escaped?</h2>
     <p>Drag the first zero off the line. The mirror forces a pair, at β and 1 − β, and the wave from β grows like <i>y</i><sup>β</sup>, faster than √<i>y</i>.</p>
@@ -180,12 +197,18 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 
   <article class="ch" id="c-checked" hidden>
     <h2>Checked by machine</h2>
-    <p>On 20 November 2026 Levent Alpöge, working with Claude, posted a four-page note and a Lean archive. A day later the Lean FRO and the Mathlib Initiative certified that its statement and proof of the hypothesis are correct. The archive also proves the generalized hypothesis for Dirichlet <i>L</i>-functions.</p>
-    <div class="figs"><div><b>175,187</b><span>Lean files</span></div><div><b>17.4M</b><span>lines of code</span></div><div><b>21 Nov</b><span>certified</span></div></div>
-    <p>Still open: a proof people can read, peer review, and the Clay prize, whose rules ask for journal publication, two years and general acceptance.</p>
-    <p class="small">The swarm is an illustration: one point of light per Lean file.</p>
+    <p>On 20 November 2026 Levent Alpöge, working with Claude, posted a four-page note and a Lean archive that proves the hypothesis and its generalized version for Dirichlet <i>L</i>-functions.</p>
+    <div class="figs"><div><b>175,187</b><span>Lean files</span></div><div><b>17.4M</b><span>lines of code</span></div><div><b>1 day</b><span>to certification</span></div></div>
+    <ol class="tl">
+      <li><b>21 Nov</b><span>The Lean FRO and the Mathlib Initiative certify the statement and the proof.</span></li>
+      <li><b>4 Dec</b><span>The Clay Institute calls it “a moment of enormous historic significance”; its $1M prize still needs broad acceptance and human understanding.</span></li>
+      <li><b>12 Dec</b><span>OpenAI releases a different, 145-page proof of the stronger extended hypothesis. An independent check of its Lean proof passes.</span></li>
+    </ol>
+    <p class="small">As of 14 December 2026, neither proof has been peer reviewed. The swarm is an illustration: one point of light per Lean file.</p>
     <ul class="src">
       <li><a href="https://leanprover-community.github.io/blog/posts/riemann-hypothesis/">Lean FRO and Mathlib Initiative, “Lean verification of the Riemann Hypothesis”</a></li>
+      <li><a href="https://www.claymath.org/news/millennium-prize-problems-update/">Clay Mathematics Institute, Millennium Prize Problems update</a></li>
+      <li><a href="https://www.math.uwaterloo.ca/~mrubinst/openai_erh/">Michael Rubinstein, checking OpenAI's proof of the extended hypothesis</a></li>
       <li><a href="https://spectrum.ieee.org/riemann-ai-proof">IEEE Spectrum on the AI-assisted proof and its reception</a></li>
       <li><a href="https://nasqret.github.io/riemann-rev/guide/proof-guide.pdf">A guide to the architecture of the proof</a></li>
       <li><a href="https://arxiv.org/abs/2004.09765">Platt and Trudgian, “The Riemann hypothesis is true up to 3·10¹²”</a></li>
@@ -235,6 +258,7 @@ body.with-chart #card{max-height:calc(100% - 162px - min(300px,37%))}
 <div id="cap-src" hidden>
   <p data-for="zeros">The curve ζ(σ + <i>it</i>) for 0 ≤ <i>t</i> ≤ 62, computed live. The ring marks 0.</p>
   <p data-for="primes"><b>White:</b> the real sum over every prime up to 10,000,000, sieved in your browser. <b>Teal:</b> the same curve rebuilt from the first 1,000 zeros. <b>Shaded:</b> the band the zeros allow.</p>
+  <p data-for="rebuild"><b>White:</b> the prime staircase ψ(<i>x</i>), which rises by ln <i>p</i> at each prime power. <b>Red:</b> the smooth line minus one wave per zero. <b>Dashed:</b> the smooth line alone.</p>
   <p data-for="escape">The vertical scale stretches so huge values fit. <b>Dashed:</b> a ceiling <i>y</i><sup>θ</sup>, proven only on the shaded windows. <b>Red:</b> the prime sum if the first zero escaped.</p>
   <p data-for="proof">The prime sum stays under the ceiling, window after window, because no zero can escape.</p>
   <p data-for="stepanov"><i>a</i><sub><i>p</i></sub>/(2√<i>p</i>) for the curve <i>y</i>² = <i>x</i>³ + <i>x</i> + 1 at 547 primes up to 4,000, computed live. None leaves the Hasse band; the histogram fills the Sato–Tate semicircle.</p>
@@ -264,6 +288,8 @@ body.with-chart #card{max-height:calc(100% - 162px - min(300px,37%))}
 .bar .v{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
 .gbody ol.steps li,.gbody ul.dots li{margin-bottom:12px}
 .gbody ul.dots{padding-left:22px}
+.gbody .tl li{font-size:16px;grid-template-columns:5.4em minmax(0,1fr)}
+.gbody .src{font-size:16px;gap:10px}
 @media (max-width:560px){.bar{grid-template-columns:minmax(0,1fr) 4.6em}.bar .t{grid-column:1/-1;grid-row:2}}
 </style>
 <section id="guide" hidden role="dialog" aria-modal="true" aria-labelledby="g-title">
@@ -313,7 +339,16 @@ body.with-chart #card{max-height:calc(100% - 162px - min(300px,37%))}
     <li><b>The mirror.</b> Riemann's mirror formula turns any zero left of the line into one on the right. So there are none on the left either, and every zero is on the line.</li>
    </ol>
    <p>The lid is the hard part. In one popular description, the proof builds a "magic number" that every prime in a would-be clump must divide, then shows that number cannot be too large, so the clump cannot exist.</p>
-   <p>Levent Alpöge announced the proof on 20 November 2026. He found it working with Claude and released it as about 17 million lines of code for the Lean proof checker. The Lean FRO and the Mathlib Initiative certified it the next day. It has not yet been through peer review, and mathematicians are still writing a version people can read.</p>
+   <p>Levent Alpöge announced the proof on 20 November 2026. He found it working with Claude and released it as about 17 million lines of code for the Lean proof checker. The Lean FRO and the Mathlib Initiative certified it the next day. It has not yet been through peer review, and mathematicians are still writing a version people can read. On 4 December the Clay Institute called it “a moment of enormous historic significance” and began an unhurried review: its prize needs broad acceptance and human understanding, not just a computer check.</p>
+   <h2>2026 was the year the problem fell</h2>
+   <ol class="tl">
+    <li><b>August</b><span>An unreleased Claude model proves that more than two thirds of the zeros lie on the critical line, up from about 42%.</span></li>
+    <li><b>October</b><span>OpenAI releases 722 machine-written manuscripts, one claiming that no zero has real part above 7/8, a “quasi-Riemann hypothesis”.</span></li>
+    <li><b>20 Nov</b><span>Levent Alpöge, working with Claude, releases a 17-million-line Lean proof of the hypothesis and of its version for APs.</span></li>
+    <li><b>21 Nov</b><span>The Lean FRO and the Mathlib Initiative certify the statement and the proof.</span></li>
+    <li><b>4 Dec</b><span>The Clay Institute calls it historic and starts an unhurried review. No prize yet.</span></li>
+    <li><b>12 Dec</b><span>OpenAI releases a different, 145-page proof of the stronger extended hypothesis, which covers every number field. An independent check of its Lean proof passes.</span></li>
+   </ol>
 
    <h2>What it changes, and what it doesn't</h2>
    <ul class="dots">
@@ -322,15 +357,43 @@ body.with-chart #card{max-height:calc(100% - 162px - min(300px,37%))}
     <li><b>A fast prime test becomes certain.</b> With the generalized hypothesis, Miller's test, the quick check computers use to pick large primes, is guaranteed correct if it tries every base up to 2(ln <i>n</i>)², a short list even for huge numbers.</li>
     <li><b>Old results stand on their own.</b> A great many theorems that began "assume the Riemann hypothesis" no longer need that assumption, once the proof is accepted.</li>
    </ul>
-   <p class="small">Counts on this page come from a sieve of Eratosthenes up to 10,000,000. Values of ζ are checked against the mpmath library.</p>
+   <h2>A short history: 167 years in eleven steps</h2>
+   <ol class="tl">
+    <li><b>1737</b><span>Euler links the primes to ζ with his product of GPs.</span></li>
+    <li><b>1859</b><span>Riemann extends ζ to complex numbers and states the hypothesis, in a short paper about counting primes.</span></li>
+    <li><b>1896</b><span>Hadamard and de la Vallée Poussin prove the prime number theorem by showing that no zero has real part 1.</span></li>
+    <li><b>1900</b><span>Hilbert puts the hypothesis on his list of the great problems of the new century, as number 8.</span></li>
+    <li><b>1914</b><span>Hardy proves that infinitely many zeros lie on the line.</span></li>
+    <li><b>1942</b><span>Selberg proves that a fixed positive fraction of them do.</span></li>
+    <li><b>1974</b><span>Levinson raises that fraction to more than a third.</span></li>
+    <li><b>1989</b><span>Conrey raises it to more than two fifths.</span></li>
+    <li><b>2000</b><span>The Clay Institute offers $1 million for a proof.</span></li>
+    <li><b>2021</b><span>Platt and Trudgian confirm every zero up to height 3 trillion.</span></li>
+    <li><b>2026</b><span>Machine-checked proofs arrive, as above.</span></li>
+   </ol>
+
+   <h2>Further reading and watching</h2>
+   <ul class="src">
+    <li><a href="https://www.3blue1brown.com/lessons/zeta">3Blue1Brown: Visualizing the Riemann zeta function and analytic continuation (video)</a></li>
+    <li><a href="https://quantamagazine.org/ai-proved-the-quasi-riemann-hypothesis-what-happens-now-20261019">Quanta Magazine: AI proved the quasi-Riemann hypothesis. What happens now?</a></li>
+    <li><a href="https://www.claymath.org/news/millennium-prize-problems-update/">Clay Mathematics Institute: Millennium Prize Problems update, 4 December 2026</a></li>
+    <li><a href="https://leanprover-community.github.io/blog/posts/riemann-hypothesis/">Lean FRO and Mathlib Initiative: Lean verification of the Riemann Hypothesis</a></li>
+    <li><a href="https://www.math.uwaterloo.ca/~mrubinst/alpoge_claude_grh/">Michael Rubinstein: a study guide to the Alpöge–Claude proof</a></li>
+    <li><a href="https://www.math.uwaterloo.ca/~mrubinst/openai_erh/">Michael Rubinstein: checking OpenAI's proof of the extended hypothesis</a></li>
+    <li><a href="https://hexagonmath.org/2611.01087v1">Reading Alpöge's proof: an illustrated introduction</a></li>
+    <li><a href="https://nasqret.github.io/riemann-rev/guide/proof-guide.pdf">The proof announced by L. Alpöge: a guide to its architecture</a></li>
+    <li><a href="https://arxiv.org/abs/2004.09765">Platt and Trudgian: the Riemann hypothesis is true up to 3·10¹²</a></li>
+   </ul>
+   <p class="small">Counts on this page come from a sieve of Eratosthenes up to 10,000,000. Values of ζ are checked against the mpmath library. Status as of 14 December 2026.</p>
    <button class="btn pri" id="gback">Back to the 3D view</button>
   </article>
  </div>
 </section>
+<noscript><p style="position:fixed;left:16px;right:16px;bottom:16px;margin:0;padding:12px 16px;border-radius:12px;background:#122326;color:#efece3">This simulation needs JavaScript and WebGL 2.</p></noscript>
 <div id="nogl" hidden><p>This view needs WebGL 2, which this browser didn't provide. The chapters and charts still work.</p></div>
 <div id="shot" hidden role="dialog" aria-label="Ultra HD still"><div><img id="shotimg" alt="Ultra HD render of the current view"><p id="shotcap">Right-click or long-press the image to save it.</p><button class="btn" id="shotx">Close</button></div></div>
 
-<script>/*@MATH@*/</script>
+<script id="rhm">/*@MATH@*/</script>
 <script>/*@ZEROS@*/</script>
 <script>
 {
@@ -341,6 +404,7 @@ const ZS = window.RH_ZEROS;
 const SX = 1.25, SY = 1.0, ST = 0.12;                    // world scale: sigma, height, t
 const C = 449, R = TEST && !window.__RH_FULL__ ? 440 : 1320, T0 = -4, DT = 66 / R;
 const W3 = (s, y, t) => [s * SX, y * SY, -t * ST];
+let dprCap = 2, ftAvg = 16, lastQ = 0, worker = null;
 
 // ---------- chapters ----------
 // cam: [target x, y, z, yaw, pitch, distance]
@@ -351,6 +415,7 @@ const CH = [
   { id: 'zeros', name: 'Zeros', cam: [0.62, 0.3, -3.6, 1.25, 0.72, 8.6], mode: 0, morph: 0, beam: 1, crit: 1, plane: .55, trivial: 1, chart: 'zeros', labels: ['r1', 'r2', 'r3', 'r4', 'tz2', 'crit'] },
   { id: 'mirror', name: 'Mirror', cam: [0.62, 0.3, -3.4, 0.0, 0.80, 7.6], mode: 0, morph: 1, beam: .6, crit: 1, plane: .35, labels: ['mir'] },
   { id: 'primes', name: 'Primes', cam: [0.5, 0.3, -1.9, 1.0, 0.55, 6.0], mode: 0, morph: 0, beam: 1, crit: .8, plane: .3, chart: 'primes', labels: ['r1', 'r2', 'r3'] },
+  { id: 'rebuild', name: 'Rebuild', cam: [0.62, 0.25, -3.4, 1.05, 0.6, 8.4], mode: 0, morph: 0, beam: 1, crit: .8, plane: .25, chart: 'rebuild', litK: 1, labels: ['r1', 'r2', 'r3'] },
   { id: 'escape', name: 'Escape', cam: [0.62, 0.15, -2.0, 0.12, 1.12, 4.7], mode: 0, morph: 0, beam: 1, crit: .9, plane: 0, chart: 'escape', ghost: 1, labels: ['g1', 'g2', 'r2'] },
   { id: 'proof', name: 'The proof', cam: [0.62, 0.1, -3.4, 0.0, 1.2, 9.2], mode: 0, morph: 0, beam: 1, crit: 1, plane: .2, chart: 'proof', forbid: 1, labels: ['nl', 'nr', 'crit'] },
   { id: 'stepanov', name: 'Stepanov', cam: [0.6, 0.5, -4.0, 1.5, 0.28, 9.0], mode: 0, morph: 0, beam: .7, crit: .8, plane: 0, chart: 'stepanov', labels: [] },
@@ -360,7 +425,7 @@ const IDX = Object.fromEntries(CH.map((c, i) => [c.id, i]));
 
 // ---------- state ----------
 const st = {
-  ch: 0, chT: 0, phi: 0, spin: true, p4: 0.1, sig: 0.5, beta: 0.5, fx: true,
+  ch: 0, chT: 0, phi: 0, spin: true, p4: 0.1, sig: 0.5, beta: 0.5, fx: true, K: 0, kv: 0, kPlay: false, tour: false,
   a: { mode: 0, morph: 0, beam: .8, crit: .9, plane: 0, ghost: 0, forbid: 0, parts: 0, trivial: 0 },
   cam: { tx: 0.2, ty: .35, tz: -3.4, yaw: 0.62, pitch: 0.46, dist: 12.5 },
   goal: null, idle: 0, grid: null, band: null, model: null, onl: null, hasse: null, line: null, lineSig: -1
@@ -544,7 +609,7 @@ function mul(a, b) { const r = new Float32Array(16); for (let i = 0; i < 4; i++)
 // ---------- layout: keep the subject in the part of the screen the panels leave free ----------
 let VW = innerWidth, VH = innerHeight, DPR = 1, free = { x0: 0, y0: 0, x1: VW, y1: VH };
 function layout() {
-  VW = innerWidth; VH = innerHeight; DPR = Math.min(2, window.devicePixelRatio || 1);
+  VW = innerWidth; VH = innerHeight; DPR = Math.min(dprCap, window.devicePixelRatio || 1);
   const cw = Math.round(VW * DPR), chh = Math.round(VH * DPR);
   if (cv.width !== cw || cv.height !== chh) { cv.width = cw; cv.height = chh; }
   const top = $('top').getBoundingClientRect().bottom + 6, nav = $('nav').getBoundingClientRect().top - 6;
@@ -627,7 +692,8 @@ function beacons() {
   let n = 0;
   const put = (s, t, a, k) => { if (n < NB && a > 0.01) { BUF.set([s, t, a, k], n * 4); n++; } };
   const g = st.a.ghost, esc = st.beta > 0.5005 ? g : 0;
-  for (let i = 0; i < 14; i++) put(0.5, ZS[i], i === 0 ? 1 - esc : 1, 0);
+  const lk = CH[st.ch].litK;
+  for (let i = 0; i < 14; i++) put(0.5, ZS[i], lk ? (i < st.K ? 1 : 0.12) : (i === 0 ? 1 - esc : 1), 0);
   put(-2, 0, st.a.trivial, 1);
   put(st.beta, ZS[0], esc, 2); put(1 - st.beta, ZS[0], esc, 2);
   return n;
@@ -711,6 +777,7 @@ function drawChart() {
   else if (kind === 'primes') chartPrimes(w, h);
   else if (kind === 'escape' || kind === 'proof') chartEscape(w, h, kind === 'proof');
   else if (kind === 'stepanov') chartHasse(w, h);
+  else if (kind === 'rebuild') chartRebuild(w, h);
 }
 
 // zeta along a vertical line, with the origin marked
@@ -823,6 +890,44 @@ function chartEscape(w, h, quiet) {
     : '<b>β = ½</b>: every wave stays inside the band. Drag the slider to push the zero off the line.';
 }
 
+// explicit formula: psi(x) = x - log 2pi - 1/2 log(1 - x^-2) - sum over zeros of 2 Re(x^rho / rho)
+let RB = null;
+function rbData() {
+  if (!RB) {
+    const n = 1400, X0 = 1.5, X1 = 50, xs = new Float64Array(n), base = new Float64Array(n), sq = new Float64Array(n), L = new Float64Array(n), steps = [];
+    for (let i = 0; i < n; i++) { const x = X0 + (X1 - X0) * i / (n - 1); xs[i] = x; L[i] = Math.log(x); sq[i] = Math.sqrt(x); base[i] = x - Math.log(2 * Math.PI) - 0.5 * Math.log(1 - 1 / (x * x)); }
+    for (let q = 2; q <= 50; q++) { let p = 2; while (q % p) p++; let r = q; while (r % p === 0) r /= p; if (r === 1) steps.push([q, Math.log(p), q === p]); }
+    RB = { n, X0, X1, xs, base, sq, L, S: new Float64Array(n), k: 0, steps };
+  }
+  const K = Math.min(st.K, ZS.length);
+  if (K < RB.k) { RB.S.fill(0); RB.k = 0; }
+  for (let k = RB.k; k < K; k++) { const g = ZS[k], w = 2 / (0.25 + g * g); for (let i = 0; i < RB.n; i++) RB.S[i] += w * RB.sq[i] * (0.5 * Math.cos(g * RB.L[i]) + g * Math.sin(g * RB.L[i])); }
+  RB.k = K;
+  return RB;
+}
+function chartRebuild(w, h) {
+  const D = rbData(), pad = { l: 40, r: 10, t: 12, b: 28 }, Y0 = -3, Y1 = 54;
+  const X = x => pad.l + (x - D.X0) / (D.X1 - D.X0) * (w - pad.l - pad.r), Y = v => pad.t + (Y1 - v) / (Y1 - Y0) * (h - pad.t - pad.b);
+  cx2.strokeStyle = COL.line; cx2.lineWidth = 1;
+  for (const v of [0, 10, 20, 30, 40, 50]) { cx2.beginPath(); cx2.moveTo(pad.l, Y(v)); cx2.lineTo(w - pad.r, Y(v)); cx2.stroke(); txt(String(v), pad.l - 6, Y(v) + 4, 'right'); }
+  let lastX = -99;
+  cx2.strokeStyle = COL.sand; cx2.lineWidth = 1.2;
+  for (const [q, , pr] of D.steps) {
+    const x = X(q); cx2.globalAlpha = pr ? 0.9 : 0.4; cx2.beginPath(); cx2.moveTo(x, h - pad.b); cx2.lineTo(x, h - pad.b + 5); cx2.stroke(); cx2.globalAlpha = 1;
+    if (pr && x - lastX > 22) { txt(String(q), x, h - pad.b + 19, 'center', COL.sand); lastX = x; }
+  }
+  cx2.setLineDash([5, 5]); cx2.strokeStyle = 'rgba(239,236,227,.35)'; cx2.lineWidth = 1;
+  cx2.beginPath(); cx2.moveTo(X(D.X0), Y(D.X0)); cx2.lineTo(X(D.X1), Y(D.X1)); cx2.stroke(); cx2.setLineDash([]);
+  cx2.strokeStyle = COL.acc; cx2.lineWidth = 2.6; cx2.globalAlpha = 0.9; cx2.beginPath();
+  for (let i = 0; i < D.n; i++) { const x = X(D.xs[i]), y = Y(Math.max(Y0, Math.min(Y1, D.base[i] - D.S[i]))); i ? cx2.lineTo(x, y) : cx2.moveTo(x, y); }
+  cx2.stroke(); cx2.globalAlpha = 1;
+  cx2.strokeStyle = COL.ink; cx2.lineWidth = 1.1; cx2.beginPath(); cx2.moveTo(X(D.X0), Y(0));
+  let yv = 0;
+  for (const [q, l] of D.steps) { cx2.lineTo(X(q), Y(yv)); yv += l; cx2.lineTo(X(q), Y(yv)); }
+  cx2.lineTo(X(D.X1), Y(yv)); cx2.stroke();
+  tag(`rebuilt from ${D.k.toLocaleString('en-US')} zero${D.k === 1 ? '' : 's'}`, pad.l + 8, pad.t + 16, 'left', COL.acc);
+}
+
 function chartHasse(w, h) {
   if (!st.hasse) st.hasse = RHM.hasse(4000, 1, 1);
   const H = st.hasse, pad = { l: 56, r: 10, t: 10, b: 24 }, hw = Math.min(110, w * 0.2), pw = w - pad.l - pad.r - hw - 12;
@@ -893,6 +998,35 @@ $('phi').addEventListener('pointerdown', () => setSpin(false));
 bindRange('p4', 'p4', v => v.toFixed(2));
 bindRange('sig', 'sig', v => v.toFixed(2), drawChart);
 bindRange('beta', 'beta', v => v.toFixed(3), drawChart);
+function setBeta(v) { st.beta = v; $('beta').value = v; $('betav').textContent = v.toFixed(3); drawChart(); }
+const kOf = v => v <= 20 ? Math.round(v) : Math.round(20 * Math.pow(50, (v - 20) / 80));
+bindRange('kz', 'kv', v => kOf(v).toLocaleString('en-US'), () => { st.K = kOf(st.kv); drawChart(); });
+$('kz').addEventListener('pointerdown', () => setKPlay(false));
+function setKPlay(on) { if (on && st.kv >= 100) { st.kv = 0; st.K = 0; } st.kPlay = on; $('kplay').textContent = on ? 'Pause' : 'Add the zeros one by one'; }
+$('kplay').onclick = () => setKPlay(!st.kPlay);
+let actx = null;
+$('hear').onclick = () => {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t0 = actx.currentTime + 0.05, out = actx.createGain(); out.gain.value = 0.5; out.connect(actx.destination);
+    for (let k = 0; k < 30; k++) {
+      const o = actx.createOscillator(), g = actx.createGain(), s0 = t0 + k * 0.09, a = 0.06 / Math.sqrt(k + 1);
+      o.type = 'sine'; o.frequency.value = ZS[k] * 11;
+      g.gain.setValueAtTime(0, s0); g.gain.linearRampToValueAtTime(a, s0 + 0.05); g.gain.setValueAtTime(a, t0 + 3.4); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 4.4);
+      o.connect(g); g.connect(out); o.start(s0); o.stop(t0 + 4.5);
+    }
+  } catch (e) { $('hear').textContent = 'Sound is not available here'; }
+};
+function setTour(on) {
+  st.tour = on; $('tourstop').hidden = !on;
+  if (on) { if (!guide.hidden) closeGuide(); setBeta(0.5); st.kv = 0; st.K = 0; $('kz').value = 0; $('kzv').textContent = '0'; go(1); }
+  else setKPlay(false);
+}
+$('tour').onclick = () => setTour(true);
+$('tourstop').onclick = () => setTour(false);
+document.addEventListener('pointerdown', e => { if (st.tour && !e.target.closest('#tourstop')) setTour(false); }, true);
+document.addEventListener('keydown', () => { if (st.tour) setTour(false); }, true);
 function setSpin(on) { st.spin = on; $('spin').setAttribute('aria-pressed', on); $('spin').textContent = on ? 'Pause the turn' : 'Resume the turn'; }
 $('spin').onclick = () => setSpin(!st.spin);
 if (RM.matches) setSpin(false);
@@ -932,16 +1066,50 @@ $('still').onclick = () => {
 $('shotx').onclick = () => { $('shot').hidden = true; $('still').focus(); };
 
 // ---------- computation ----------
+const WSRC = `self.onmessage=e=>{const m=e.data,G=RHM.makeGrid(m.C,m.R,m.T0,m.DT);
+for(let r=0;r<m.R;r+=m.step){const r1=Math.min(m.R,r+m.step);RHM.gridRows(G,r,r1);const d=G.F.slice(r*m.C*4,r1*m.C*4);self.postMessage({type:'rows',r0:r,r1,data:d},[d.buffer]);}
+const ls=(a,b,n)=>{const o=new Float64Array(n);for(let i=0;i<n;i++)o[i]=Math.pow(10,a+(b-a)*i/(n-1));return o},Z=m.zeros,ym=ls(1,12,2400);
+self.postMessage({type:'waves',ym,mv:RHM.waves(ym,Z,1000,0),ov:RHM.waves(ls(1,100,20000),Z,200,1)});
+const ys=ls(1,7,2400),b=RHM.primeBand(1e7,ys);self.postMessage({type:'band',ys,v:b.v,primes:b.primes});
+self.postMessage({type:'hasse',H:RHM.hasse(4000,1,1)});};`;
 function startGrid() {
+  if (!TEST && window.Worker && window.Blob && window.URL) {
+    try {
+      worker = new Worker(URL.createObjectURL(new Blob([$('rhm').textContent + '\n' + WSRC], { type: 'text/javascript' })));
+      st.grid = { done: 0 };
+      worker.onmessage = onWorker;
+      worker.onerror = e => { if (e.preventDefault) e.preventDefault(); if (worker) worker.terminate(); worker = null; st.grid = RHM.makeGrid(C, R, T0, DT); };
+      worker.postMessage({ C, R, T0, DT, step: 22, zeros: Array.from(ZS) });
+      return;
+    } catch (e) { worker = null; }
+  }
   st.grid = RHM.makeGrid(C, R, T0, DT);
 }
+function showProg() {
+  const G = st.grid;
+  $('prog').innerHTML = G.done < R ? `Computing ζ(<i>s</i>) at ${(C * R).toLocaleString('en-US')} points · ${Math.round(G.done / R * 100)}%` : `${(C * R).toLocaleString('en-US')} values of ζ(<i>s</i>)`;
+}
+function setBand(ys, v, primes) {
+  let mx = 0; for (let i = 0; i < ys.length; i++) if (ys[i] >= 10) mx = Math.max(mx, Math.abs(v[i]));
+  st.band = { ys, v, primes, max: mx };
+  $('prog').innerHTML = `${(C * R).toLocaleString('en-US')} values of ζ(<i>s</i>) · ${primes.toLocaleString('en-US')} primes sieved`;
+  drawChart();
+}
+function onWorker(e) {
+  const m = e.data;
+  if (m.type === 'rows') {
+    if (P) { gl.bindTexture(gl.TEXTURE_2D, ztex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, m.r0, C, m.r1 - m.r0, gl.RGBA, gl.FLOAT, m.data); }
+    st.grid.done = m.r1; showProg();
+  } else if (m.type === 'waves') { st.model = { ys: m.ym, v: m.mv }; st.onl = { n: m.ov.length, v: m.ov }; drawChart(); }
+  else if (m.type === 'band') setBand(m.ys, m.v, m.primes);
+  else if (m.type === 'hasse') { st.hasse = m.H; drawChart(); worker.terminate(); }
+}
 function stepGrid(budget) {
-  const G = st.grid; if (!G || G.done >= R) return false;
+  const G = st.grid; if (worker || !G || !G.F || G.done >= R) return false;
   const t0 = performance.now(), r0 = G.done;
   while (G.done < R && performance.now() - t0 < budget) RHM.gridRows(G, G.done, Math.min(R, G.done + 4));
   if (P) { gl.bindTexture(gl.TEXTURE_2D, ztex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r0, C, G.done - r0, gl.RGBA, gl.FLOAT, G.F, r0 * C * 4); }
-  const pct = Math.round(G.done / R * 100);
-  $('prog').innerHTML = G.done < R ? `Computing ζ(<i>s</i>) at ${(C * R).toLocaleString('en-US')} points · ${pct}%` : `${(C * R).toLocaleString('en-US')} values of ζ(<i>s</i>)`;
+  showProg();
   if (G.done >= R) setTimeout(afterGrid, 30);
   return true;
 }
@@ -954,10 +1122,7 @@ function afterGrid() {
   drawChart();
   setTimeout(() => {
     const ys = logspace(1, 7, 2400), r = RHM.primeBand(1e7, ys);
-    let mx = 0; for (let i = 0; i < ys.length; i++) if (ys[i] >= 10) mx = Math.max(mx, Math.abs(r.v[i]));
-    st.band = { ys, v: r.v, primes: r.primes, max: mx };
-    $('prog').innerHTML = `${(C * R).toLocaleString('en-US')} values of ζ(<i>s</i>) · ${r.primes.toLocaleString('en-US')} primes sieved`;
-    drawChart();
+    setBand(ys, r.v, r.primes);
   }, 60);
 }
 
@@ -975,7 +1140,22 @@ function tick(now) {
   const kc = RM.matches ? 1 : 1 - Math.exp(-dt * 2.4);
   for (const key in st.goal) st.cam[key] += (st.goal[key] - st.cam[key]) * kc;
   if (c.id === 'proof') { const s1 = $('st1'), s2 = $('st2'), s3 = $('st3'); s1.classList.toggle('on', st.chT < 1); s2.classList.toggle('on', st.chT >= 1 && st.chT < 3.4); s3.classList.toggle('on', st.chT >= 3.4); }
+  if (c.id === 'rebuild' && st.kPlay) {
+    st.kv = Math.min(100, st.kv + dt * (st.kv < 20 ? 6 : 13)); $('kz').value = st.kv;
+    const K = kOf(st.kv); if (K !== st.K) { st.K = K; $('kzv').textContent = K.toLocaleString('en-US'); drawChart(); }
+    if (st.kv >= 100) setKPlay(false);
+  }
+  if (st.tour) {
+    const dur = { start: 3, rebuild: 14, escape: 12, proof: 9, checked: 12 }[c.id] || 10;
+    if (c.id === 'escape') { const b = 0.5 + 0.3 * ease((st.chT - 1.5) / 7); if (Math.abs(b - st.beta) > 0.002) setBeta(b); }
+    if (c.id === 'rebuild' && !st.kPlay && st.chT > 0.8 && st.kv < 100) setKPlay(true);
+    if (st.chT > dur) { if (st.ch < CH.length - 1) go(st.ch + 1); else setTour(false); }
+  }
   if (guide.hidden) { draw(); drawLabels(); if (c.chart === 'zeros') drawChart(); }
+  if (!TEST && st.grid && st.grid.done >= R && guide.hidden) {
+    ftAvg = ftAvg * 0.94 + dt * 1000 * 0.06;
+    if (ftAvg > 40 && dprCap > 1 && tNow - lastQ > 3) { dprCap = dprCap > 1.5 ? 1.5 : 1; lastQ = tNow; ftAvg = 20; layout(); }
+  }
   requestAnimationFrame(tick);
 }
 
