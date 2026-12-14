@@ -848,7 +848,7 @@ function chartHasse(w, h) {
 }
 
 // ---------- chapters ----------
-function go(i, instant) {
+function go(i, instant, keepHash) {
   i = Math.max(0, Math.min(CH.length - 1, i));
   const c = CH[i];
   st.ch = i; st.chT = 0;
@@ -863,7 +863,7 @@ function go(i, instant) {
   ch.hidden = !c.chart; document.body.classList.toggle('with-chart', !!c.chart);
   if (c.chart) { const src = document.querySelector(`#cap-src [data-for="${c.chart}"]`); $('cap').innerHTML = src ? src.innerHTML : ''; }
   if (c.id === 'mirror') setFx(true);
-  if (!TEST && location.hash.slice(1) !== c.id && !(i === 0 && !location.hash)) location.hash = c.id;
+  if (!TEST && !keepHash && location.hash.slice(1) !== c.id && !(i === 0 && !location.hash)) location.hash = c.id;
   $('card').scrollTop = 0;
   layout();
 }
@@ -983,9 +983,9 @@ function tick(now) {
 addEventListener('resize', layout);
 new ResizeObserver(() => layout()).observe($('card'));
 startGrid();
-const h0 = IDX[location.hash.slice(1)];
-go(h0 === undefined ? 0 : h0, true);
-if (location.hash === '#plain-english') openGuide();
+const h0s = location.hash.slice(1), h0 = IDX[h0s];
+go(h0 === undefined ? 0 : h0, true, h0s === 'plain-english');
+if (h0s === 'plain-english') openGuide();
 if (P) {
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('nogl').hidden = false; });
 }
