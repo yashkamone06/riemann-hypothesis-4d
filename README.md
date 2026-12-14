@@ -2,6 +2,8 @@
 
 An interactive, GPU-rendered walk through the Riemann zeta function, from its four-dimensional graph to the computer-checked proof of the Riemann hypothesis announced in November 2026.
 
+**Live: [riemann-hypothesis-4d.vercel.app](https://riemann-hypothesis-4d.vercel.app)**
+
 ![The zeta landscape: height is |ζ(s)|, colour is the direction of ζ(s), and the white curve is the critical line](preview.jpg)
 
 ## What it shows
