@@ -23,7 +23,7 @@ An interactive, GPU-rendered walk through the Riemann zeta function, from its fo
 | Stepanov | The finite-field analogue (Hasse bound for y² = x³ + x + 1) and the Stepanov idea the proof transplants |
 | Checked | The Lean verification and what happened next (Clay Institute statement, a second proof by OpenAI), with sources |
 
-There is also a 2-minute guided tour, a plain-English guide (primes, APs, GPs, a history timeline and further reading), and a "UHD still" button that renders the current view at 3840 pixels wide.
+There is also an ambient deep-space soundtrack generated live with Web Audio (speaker button, off by default), a 2-minute guided tour, a plain-English guide (primes, APs, GPs, a history timeline and further reading), and a "UHD still" button that renders the current view at 3840 pixels wide.
 
 ## How it is computed
 

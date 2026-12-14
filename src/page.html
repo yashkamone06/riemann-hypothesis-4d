@@ -53,12 +53,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .btn:hover{background:rgba(239,236,227,.12)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#1a0904;font-weight:600}
 .btn.pri:hover{background:#ff7255}
+.snd{width:44px;padding:0;display:grid;place-items:center}.snd .w{display:none}.snd[aria-pressed=true] .w{display:block}.snd[aria-pressed=true] .x{display:none}.snd[aria-pressed=true]{border-color:var(--acc);color:#ffd6cc}
 </style>
 <canvas id="gl" role="img" aria-label="A 3D landscape of the Riemann zeta function over the complex plane, coloured by phase, with its zeros marked along the critical line"></canvas>
 <div id="labels" aria-hidden="true"></div>
 <header id="top">
   <div class="brand">ζ in four dimensions</div>
-  <div class="tools"><span id="prog">Computing ζ(<i>s</i>)…</span><button class="btn" id="tourstop" hidden>Stop the tour</button><button class="btn" id="plain">Plain English</button><button class="btn" id="still" title="Render the current view at 3840 pixels wide">UHD still</button></div>
+  <div class="tools"><span id="prog">Computing ζ(<i>s</i>)…</span><button class="btn" id="tourstop" hidden>Stop the tour</button><button class="btn" id="plain">Plain English</button><button class="btn snd" id="snd" aria-pressed="false" aria-label="Turn on the space sound" title="Space sound"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button><button class="btn" id="still" title="Render the current view at 3840 pixels wide">UHD still</button></div>
 </header>
 
 <style>
@@ -957,6 +958,7 @@ function go(i, instant, keepHash) {
   i = Math.max(0, Math.min(CH.length - 1, i));
   const c = CH[i];
   st.ch = i; st.chT = 0;
+  if (amb) amb.lp.frequency.setTargetAtTime(260 + i * 22, actx.currentTime, 1.5);
   for (const el of document.querySelectorAll('.ch')) el.hidden = el.id !== 'c-' + c.id;
   for (const b of $('chips').children) b.setAttribute('aria-current', +b.dataset.i === i ? 'step' : 'false');
   const cur = $('chips').children[i]; if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'center', behavior: instant || RM.matches ? 'auto' : 'smooth' });
@@ -1004,7 +1006,44 @@ bindRange('kz', 'kv', v => kOf(v).toLocaleString('en-US'), () => { st.K = kOf(st
 $('kz').addEventListener('pointerdown', () => setKPlay(false));
 function setKPlay(on) { if (on && st.kv >= 100) { st.kv = 0; st.K = 0; } st.kPlay = on; $('kplay').textContent = on ? 'Pause' : 'Add the zeros one by one'; }
 $('kplay').onclick = () => setKPlay(!st.kPlay);
-let actx = null;
+let actx = null, amb = null;
+// ambient deep-space bass: detuned low drones through a slowly sweeping filter into a long generated reverb
+function startAmb() {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  const t = actx.currentTime, sr = actx.sampleRate, out = actx.createGain();
+  out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(0.3, t + 4); out.connect(actx.destination);
+  const len = Math.floor(sr * 5), ir = actx.createBuffer(2, len, sr);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  const rev = actx.createConvolver(); rev.buffer = ir;
+  const wet = actx.createGain(); wet.gain.value = 0.9; rev.connect(wet); wet.connect(out);
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260 + st.ch * 22; lp.Q.value = 5;
+  const dry = actx.createGain(); dry.gain.value = 0.55; lp.connect(dry); dry.connect(out); lp.connect(rev);
+  const lfo = actx.createOscillator(), lg = actx.createGain(); lfo.frequency.value = 0.045; lg.gain.value = 170; lfo.connect(lg); lg.connect(lp.frequency);
+  const osc = [lfo];
+  for (const [f, type, g, det] of [[41.2, 'sine', 0.5, 0], [41.2, 'sawtooth', 0.09, -7], [61.74, 'sawtooth', 0.07, 6], [82.41, 'triangle', 0.08, 3], [123.47, 'triangle', 0.03, -4]]) {
+    const o = actx.createOscillator(), gn = actx.createGain(); o.type = type; o.frequency.value = f; o.detune.value = det; gn.gain.value = g; o.connect(gn); gn.connect(lp); osc.push(o);
+  }
+  for (const [f, rate] of [[659.26, 0.07], [987.77, 0.05]]) {          // faint shimmer, like distant stars
+    const o = actx.createOscillator(), gn = actx.createGain(), tr = actx.createOscillator(), tg = actx.createGain();
+    o.frequency.value = f; gn.gain.value = 0.0; tr.frequency.value = rate; tg.gain.value = 0.012; tr.connect(tg); tg.connect(gn.gain);
+    o.connect(gn); gn.connect(rev); osc.push(o, tr);
+  }
+  osc.forEach(o => o.start(t));
+  amb = { out, lp, osc };
+}
+function stopAmb() {
+  if (!amb) return;
+  const a = amb, t = actx.currentTime; amb = null;
+  a.out.gain.cancelScheduledValues(t); a.out.gain.setValueAtTime(a.out.gain.value, t); a.out.gain.linearRampToValueAtTime(0, t + 1.5);
+  a.osc.forEach(o => o.stop(t + 1.6));
+}
+$('snd').onclick = () => {
+  const on = !amb;
+  try { on ? startAmb() : stopAmb(); } catch (e) { return; }
+  $('snd').setAttribute('aria-pressed', on); $('snd').setAttribute('aria-label', on ? 'Turn off the space sound' : 'Turn on the space sound');
+};
+document.addEventListener('visibilitychange', () => { if (actx && amb) document.hidden ? actx.suspend() : actx.resume(); });
 $('hear').onclick = () => {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
