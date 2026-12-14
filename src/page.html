@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div id="labels" aria-hidden="true"></div>
 <header id="top">
   <div class="brand">ζ in four dimensions</div>
-  <div class="tools"><span id="prog">Computing ζ(<i>s</i>)…</span><button class="btn" id="still" title="Render the current view at 3840 pixels wide">UHD still</button></div>
+  <div class="tools"><span id="prog">Computing ζ(<i>s</i>)…</span><button class="btn" id="plain">Plain English</button><button class="btn" id="still" title="Render the current view at 3840 pixels wide">UHD still</button></div>
 </header>
 
 <style>
@@ -105,7 +105,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
   <article class="ch" id="c-start">
     <h1>The Riemann hypothesis, in four dimensions</h1>
     <p>Feed the zeta function a point of one plane and it returns a point of another, so its graph needs four dimensions. This page computes ζ(<i>s</i>) at about 600,000 points, then walks through the proof that was announced, and checked by computer, in November 2026.</p>
-    <div class="row"><button class="btn pri" data-go="four-dimensions">Start the walk-through</button><span class="small">Drag to orbit, scroll or pinch to zoom.</span></div>
+    <div class="row"><button class="btn pri" data-go="four-dimensions">Start the walk-through</button><button class="btn" data-guide>Read it in plain English</button></div>
+    <p class="small" style="margin:10px 0 0">Drag to orbit, scroll or pinch to zoom.</p>
     <span class="stat" style="margin:16px 0 0;align-self:flex-start">Announced 20 Nov 2026 · machine-checked · not yet refereed</span>
   </article>
 
@@ -217,6 +218,7 @@ body.with-chart #card{max-height:calc(100% - 162px - min(300px,37%))}
 @media (min-width:1300px){#card,#chart{width:480px}}
 @media (max-width:899px){
   .brand{font-size:20px}
+  #still{display:none}
   #prog{display:none}
   #card{left:12px;right:12px;width:auto;top:auto;bottom:72px;max-height:47%;padding:18px 18px 16px}
   #chart{left:12px;right:12px;width:auto;top:62px;bottom:auto;height:min(32%,300px)}
@@ -242,6 +244,89 @@ body.with-chart #card{max-height:calc(100% - 162px - min(300px,37%))}
   <div id="chips"></div>
   <button class="arrow" id="next" aria-label="Next chapter">›</button>
 </nav>
+
+<style>
+#guide{position:fixed;inset:0;z-index:20;background:#060d0f;overflow:auto;overscroll-behavior:contain}
+#guide[hidden]{display:none}
+.gwrap{max-width:780px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right,0px)) 56px max(18px,env(safe-area-inset-left,0px))}
+.ghead{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 0 10px;background:#060d0f;border-bottom:1px solid var(--line)}
+.gbody h1{font-size:clamp(34px,5vw,52px);margin:30px 0 12px}
+.gbody h2{font-size:clamp(26px,3.2vw,34px);margin:40px 0 12px}
+.gbody p,.gbody li{font-size:17px;line-height:1.6;max-width:68ch}
+.gbody p{margin:0 0 14px}
+.gbody .lede{color:var(--mute);font-size:19px}
+.gbody .eq{font:20px/1.5 var(--fm);background:rgba(239,236,227,.06);border-radius:12px;padding:12px 16px;overflow-x:auto}
+.gbody .figs{margin:6px 0 16px}
+.bars{display:grid;gap:8px;margin:14px 0 18px}
+.bar{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 5.2em;gap:12px;align-items:center;font-size:14px;color:var(--mute)}
+.bar .t{height:14px;border-radius:7px;background:rgba(239,236,227,.08)}
+.bar .b{display:block;height:14px;border-radius:7px;background:var(--acc)}
+.bar .v{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.gbody ol.steps li,.gbody ul.dots li{margin-bottom:12px}
+.gbody ul.dots{padding-left:22px}
+@media (max-width:560px){.bar{grid-template-columns:minmax(0,1fr) 4.6em}.bar .t{grid-column:1/-1;grid-row:2}}
+</style>
+<section id="guide" hidden role="dialog" aria-modal="true" aria-labelledby="g-title">
+ <div class="gwrap">
+  <div class="ghead"><span class="brand">ζ in plain English</span><button class="btn" id="gclose">Back to the 3D view</button></div>
+  <article class="gbody">
+   <h1 id="g-title">The Riemann hypothesis in plain English</h1>
+   <p class="lede">You only need three things from school maths: prime numbers, an arithmetic progression (AP) and a geometric progression (GP).</p>
+
+   <h2>Primes are the building blocks, and they thin out</h2>
+   <p>Every whole number splits into primes in exactly one way: 60 = 2 × 2 × 3 × 5. But primes get rarer as numbers grow.</p>
+   <div class="figs"><div><b>25</b><span>primes below 100</span></div><div><b>168</b><span>below 1,000</span></div><div><b>664,579</b><span>below 10 million</span></div></div>
+   <p>Near a number <i>N</i>, roughly one number in every ln <i>N</i> is prime (ln is the natural log): about 1 in 7 near 1,000, and about 1 in 16 near 10 million. Gauss turned this into a smooth estimate. Below 10 million it predicts 664,918 primes. The true count is 664,579, so it is off by 339. <b>The Riemann hypothesis is a promise about how big that error can ever get.</b></p>
+
+   <h2>A GP links the primes to one function, ζ</h2>
+   <p>The zeta function adds up one over every whole number, raised to a power <i>s</i>:</p>
+   <p class="eq">ζ(<i>s</i>) = 1 + 1/2<sup><i>s</i></sup> + 1/3<sup><i>s</i></sup> + 1/4<sup><i>s</i></sup> + …</p>
+   <p>With <i>s</i> = 2 that is 1 + 1/4 + 1/9 + 1/16 + … = 1.6449…, which is exactly π²/6.</p>
+   <p>Now build one GP for each prime. For 2 it is 1 + 1/4 + 1/16 + 1/64 + …, with common ratio <i>r</i> = 1/4, so its sum is 1/(1 − <i>r</i>) = 4/3. For 3 the ratio is 1/9 and the sum is 9/8; for 5 it is 25/24. Multiply all these GP sums together and every term 1/<i>n</i>² of ζ(2) turns up exactly once, because every <i>n</i> splits into primes in exactly one way. So the product of the GPs equals ζ(2):</p>
+   <div class="bars"><div class="bar"><span>after 2 (×  4/3)</span><span class="t"><span class="b" style="width:51.7%"></span></span><span class="v">1.3333</span></div><div class="bar"><span>after 3 (×  9/8)</span><span class="t"><span class="b" style="width:77.5%"></span></span><span class="v">1.5000</span></div><div class="bar"><span>after 5 (× 25/24)</span><span class="t"><span class="b" style="width:87.2%"></span></span><span class="v">1.5625</span></div><div class="bar"><span>after 7 (× 49/48)</span><span class="t"><span class="b" style="width:92.3%"></span></span><span class="v">1.5951</span></div><div class="bar"><span>after 11 (× 121/120)</span><span class="t"><span class="b" style="width:94.3%"></span></span><span class="v">1.6083</span></div><div class="bar"><span>after 13 (× 169/168)</span><span class="t"><span class="b" style="width:95.8%"></span></span><span class="v">1.6179</span></div><div class="bar"><span>all primes</span><span class="t"><span class="b" style="width:100%;background:var(--teal)"></span></span><span class="v">1.6449</span></div></div>
+   <p>This is Euler's product, from 1737. It means ζ is built out of the primes, so anything ζ does, the primes feel.</p>
+
+   <h2>Complex numbers turn each term into an arrow</h2>
+   <p>In 1859 Riemann let <i>s</i> be a complex number, <i>s</i> = σ + <i>it</i>. Then each term 1/<i>n</i><sup><i>s</i></sup> becomes an arrow: its length is 1/<i>n</i><sup>σ</sup> and it is turned by an angle of <i>t</i> × ln <i>n</i>. ζ(<i>s</i>) is what you get by laying all the arrows tip to tail.</p>
+   <p>The input needs two numbers (σ and <i>t</i>) and the answer is an arrow, which needs two more (its length and direction). That makes four dimensions. In the 3D view the floor is the input, the height is the arrow's length and the colour is its direction. At <i>s</i> = 1 the sum 1 + 1/2 + 1/3 + … never stops growing, and that is the tall spike.</p>
+
+   <h2>How this page calculates it</h2>
+   <p>The plain sum only settles down when σ is bigger than 1. Everywhere else the page adds the first 47 arrows exactly, then estimates the whole infinite tail with a correction formula (Euler–Maclaurin: one integral plus ten small fixes). Left of σ = 0 it uses Riemann's mirror formula, which gets ζ(<i>s</i>) from ζ(1 − <i>s</i>). It does this at 592,680 points in about a second, inside your browser, and agrees with a high-precision maths library to about 12 digits.</p>
+
+   <h2>Zeros are where all the arrows cancel</h2>
+   <p>A zero is an input where the arrows add up to exactly nothing. There are easy ones at −2, −4, −6 … The interesting ones start at ½ + 14.1347<i>i</i>, ½ + 21.0220<i>i</i> and ½ + 25.0109<i>i</i>, and go on forever.</p>
+   <p><b>The Riemann hypothesis says every interesting zero has real part exactly ½.</b> They all sit on one straight line, the critical line. Computers had checked every one up to height 3 trillion, but no amount of checking covers infinitely many.</p>
+
+   <h2>Each zero is a wave in the primes</h2>
+   <p>Riemann's explicit formula says: true prime count = smooth estimate − one wave for every zero. The zero at ½ + 14.1347<i>i</i> makes the slowest wave, the next zero a faster one, and so on, like the notes in a chord.</p>
+   <p>A zero on the line makes a wave that grows like √<i>x</i>. So if every zero is on the line, the error stays around √<i>x</i> in size: below 10 million, √<i>x</i> is about 3,162 and the real error is 339. A zero at real part 0.75 would make a wave growing like <i>x</i><sup>0.75</sup>, and the primes would bunch into clumps. The Escape chapter lets you try it.</p>
+
+   <h2>APs: the primes share out evenly</h2>
+   <p>Every prime above 5 ends in 1, 3, 7 or 9, so it sits in one of four APs with common difference 10. Dirichlet proved in 1837 that each of these APs holds infinitely many primes. In practice they share the primes almost perfectly. Below 10 million:</p>
+   <div class="bars"><div class="bar"><span>ends in 1: 1, 11, 21 …</span><span class="t"><span class="b" style="width:99.92%"></span></span><span class="v">166,104</span></div><div class="bar"><span>ends in 3: 3, 13, 23 …</span><span class="t"><span class="b" style="width:100.00%"></span></span><span class="v">166,230</span></div><div class="bar"><span>ends in 7: 7, 17, 27 …</span><span class="t"><span class="b" style="width:99.99%"></span></span><span class="v">166,211</span></div><div class="bar"><span>ends in 9: 9, 19, 29 …</span><span class="t"><span class="b" style="width:99.88%"></span></span><span class="v">166,032</span></div></div>
+   <p>The version of the hypothesis for APs, the generalized Riemann hypothesis, says this sharing is as even as possible: off by only about √<i>x</i>. It uses one ζ-like function for each AP, called a Dirichlet <i>L</i>-function. The 2026 proof covers these too.</p>
+
+   <h2>What the 2026 proof does, in three steps</h2>
+   <ol class="steps">
+    <li><b>A lid.</b> It proves that a weighted prime count can never overshoot its expected value by much more than √<i>x</i>, on long stretches of numbers that reach as far out as you like.</li>
+    <li><b>A wave can't hide.</b> A zero to the right of the line would make a wave that grows faster than √<i>x</i>. Waves swing up as well as down, so sooner or later it would poke through the lid. So there are no zeros to the right of the line.</li>
+    <li><b>The mirror.</b> Riemann's mirror formula turns any zero left of the line into one on the right. So there are none on the left either, and every zero is on the line.</li>
+   </ol>
+   <p>The lid is the hard part. In one popular description, the proof builds a "magic number" that every prime in a would-be clump must divide, then shows that number cannot be too large, so the clump cannot exist.</p>
+   <p>Levent Alpöge announced the proof on 20 November 2026. He found it working with Claude and released it as about 17 million lines of code for the Lean proof checker. The Lean FRO and the Mathlib Initiative certified it the next day. It has not yet been through peer review, and mathematicians are still writing a version people can read.</p>
+
+   <h2>What it changes, and what it doesn't</h2>
+   <ul class="dots">
+    <li><b>Online security is unaffected.</b> RSA encryption relies on multiplying two huge primes being easy and splitting the product back apart being hard. The hypothesis says nothing about splitting.</li>
+    <li><b>Prime counts get a guaranteed error bar.</b> For every <i>x</i> from 2,657 on, the true count is within √<i>x</i> × ln <i>x</i> ÷ 8π of Gauss's estimate (Schoenfeld, 1976). At 10 million that allows 2,028, and the real error is 339.</li>
+    <li><b>A fast prime test becomes certain.</b> With the generalized hypothesis, Miller's test, the quick check computers use to pick large primes, is guaranteed correct if it tries every base up to 2(ln <i>n</i>)², a short list even for huge numbers.</li>
+    <li><b>Old results stand on their own.</b> A great many theorems that began "assume the Riemann hypothesis" no longer need that assumption, once the proof is accepted.</li>
+   </ul>
+   <p class="small">Counts on this page come from a sieve of Eratosthenes up to 10,000,000. Values of ζ are checked against the mpmath library.</p>
+   <button class="btn pri" id="gback">Back to the 3D view</button>
+  </article>
+ </div>
+</section>
 <div id="nogl" hidden><p>This view needs WebGL 2, which this browser didn't provide. The chapters and charts still work.</p></div>
 <div id="shot" hidden role="dialog" aria-label="Ultra HD still"><div><img id="shotimg" alt="Ultra HD render of the current view"><p id="shotcap">Right-click or long-press the image to save it.</p><button class="btn" id="shotx">Close</button></div></div>
 
@@ -783,12 +868,18 @@ function go(i, instant) {
   layout();
 }
 function setFx(on) { st.fx = on; $('fx').setAttribute('aria-pressed', on); $('fz').setAttribute('aria-pressed', !on); }
+const guide = $('guide');
+function openGuide() { guide.hidden = false; guide.scrollTop = 0; $('gclose').focus(); if (!TEST && location.hash !== '#plain-english') location.hash = 'plain-english'; }
+function closeGuide() { if (guide.hidden) return; guide.hidden = true; if (!TEST && location.hash === '#plain-english') location.hash = CH[st.ch].id; $('plain').focus(); }
+$('plain').onclick = openGuide; $('gclose').onclick = closeGuide; $('gback').onclick = closeGuide;
+document.addEventListener('click', e => { if (e.target.closest('[data-guide]')) openGuide(); });
 $('chips').innerHTML = CH.map((c, i) => `<button data-i="${i}">${c.name}</button>`).join('');
 $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(+b.dataset.i); });
 $('prev').onclick = () => go(st.ch - 1); $('next').onclick = () => go(st.ch + 1);
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(IDX[b.dataset.go]); });
-addEventListener('hashchange', () => { const i = IDX[location.hash.slice(1)]; if (i !== undefined && i !== st.ch) go(i); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h === 'plain-english') { if (guide.hidden) openGuide(); return; } closeGuide(); const i = IDX[h]; if (i !== undefined && i !== st.ch) go(i); });
 addEventListener('keydown', e => {
+  if (!guide.hidden) { if (e.key === 'Escape') closeGuide(); return; }
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'ArrowRight') { go(st.ch + 1); e.preventDefault(); }
   else if (e.key === 'ArrowLeft') { go(st.ch - 1); e.preventDefault(); }
@@ -884,8 +975,7 @@ function tick(now) {
   const kc = RM.matches ? 1 : 1 - Math.exp(-dt * 2.4);
   for (const key in st.goal) st.cam[key] += (st.goal[key] - st.cam[key]) * kc;
   if (c.id === 'proof') { const s1 = $('st1'), s2 = $('st2'), s3 = $('st3'); s1.classList.toggle('on', st.chT < 1); s2.classList.toggle('on', st.chT >= 1 && st.chT < 3.4); s3.classList.toggle('on', st.chT >= 3.4); }
-  draw(); drawLabels();
-  if (c.chart === 'zeros') drawChart();
+  if (guide.hidden) { draw(); drawLabels(); if (c.chart === 'zeros') drawChart(); }
   requestAnimationFrame(tick);
 }
 
@@ -895,6 +985,7 @@ new ResizeObserver(() => layout()).observe($('card'));
 startGrid();
 const h0 = IDX[location.hash.slice(1)];
 go(h0 === undefined ? 0 : h0, true);
+if (location.hash === '#plain-english') openGuide();
 if (P) {
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); $('nogl').hidden = false; });
 }
@@ -905,6 +996,7 @@ if (TEST) {
     go(id, t) { go(IDX[id], true); st.chT = t || 0; Object.assign(st.cam, st.goal);
       const c = CH[st.ch]; Object.assign(st.a, { mode: c.mode, morph: c.id === 'mirror' ? (st.fx ? 1 : 0) : c.morph, beam: c.beam, crit: c.crit, plane: c.plane, ghost: c.ghost || 0, forbid: c.forbid || 0, parts: c.parts || 0, trivial: c.trivial || 0 }); },
     set(o) { Object.assign(st, o); },
+    guide() { openGuide(); },
     frame() { layout(); draw(); drawLabels(); drawChart(); },
     st
   };
